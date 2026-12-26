@@ -1,0 +1,274 @@
+.ext {
+  position: absolute;
+  inset: 0;
+  width: 4096px;
+  height: 2160px;
+  overflow: hidden;
+  background: #100303;
+  isolation: isolate;
+}
+
+.ext.is-paused * {
+  animation-play-state: paused !important;
+}
+
+.ext-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.ext-bg--silk {
+  background:
+    radial-gradient(ellipse at 44% 39%, rgba(193, 37, 27, 0.92) 0%, rgba(112, 14, 15, 0.94) 34%, rgba(42, 5, 8, 0.98) 69%, #100203 100%),
+    #140303;
+}
+
+.ext-bg--night {
+  background:
+    radial-gradient(ellipse at 70% 32%, rgba(85, 73, 181, 0.48), transparent 47%),
+    radial-gradient(ellipse at 20% 83%, rgba(21, 104, 135, 0.37), transparent 47%),
+    linear-gradient(152deg, #030618 0%, #070a24 42%, #160c2a 77%, #0d0718 100%);
+}
+
+.ext-bg--warm {
+  background:
+    radial-gradient(circle at 50% 48%, #ffae55 0%, #e35a25 25%, #a51c16 53%, #5b0b0b 80%, #290506 100%),
+    #8b1112;
+}
+
+.ext-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 43%, rgba(15, 1, 2, 0.66) 100%);
+}
+
+/* --- silk --------------------------------------------------------------- */
+
+.ext-silk__glow {
+  position: absolute;
+  left: 47%;
+  top: 38%;
+  z-index: 1;
+  width: 2600px;
+  height: 1600px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse, rgba(255, 189, 101, 0.26), rgba(255, 147, 72, 0.06) 50%, transparent 73%);
+  filter: blur(22px);
+  mix-blend-mode: screen;
+  animation: extGlow 12s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.ext-silk__ribbons {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 4096px;
+  height: 2160px;
+  animation: extRibbon 20s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.ext-silk__sweep {
+  position: absolute;
+  left: -1200px;
+  top: -500px;
+  z-index: 3;
+  width: 900px;
+  height: 3200px;
+  transform: rotate(27deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 230, 167, 0.09) 42%, rgba(255, 242, 195, 0.2) 50%, rgba(255, 230, 167, 0.09) 58%, transparent);
+  filter: blur(40px);
+  mix-blend-mode: screen;
+  animation: extSweep 16s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.ext-silk__vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  background: linear-gradient(180deg, rgba(24, 1, 2, 0.32), transparent 24%, transparent 76%, rgba(22, 1, 2, 0.55));
+  pointer-events: none;
+}
+
+/* --- night -------------------------------------------------------------- */
+
+.ext-night__aurora {
+  position: absolute;
+  left: 50%;
+  top: 23%;
+  z-index: 1;
+  width: 3000px;
+  height: 1250px;
+  transform: translate(-50%, -50%) rotate(-10deg);
+  background:
+    radial-gradient(ellipse at 30% 50%, rgba(99, 196, 233, 0.26), transparent 52%),
+    radial-gradient(ellipse at 68% 45%, rgba(150, 107, 238, 0.28), transparent 47%),
+    radial-gradient(ellipse at 50% 70%, rgba(255, 163, 100, 0.11), transparent 43%);
+  filter: blur(36px);
+  mix-blend-mode: screen;
+  animation: extAurora 18s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.ext-night__river {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 4096px;
+  height: 2160px;
+  animation: extRibbon 18s ease-in-out infinite alternate-reverse;
+  pointer-events: none;
+}
+
+.ext-night__beam {
+  position: absolute;
+  left: 25%;
+  top: 12%;
+  z-index: 3;
+  width: 1400px;
+  height: 2600px;
+  transform: rotate(30deg);
+  background: linear-gradient(90deg, transparent, rgba(126, 196, 255, 0.06), transparent);
+  filter: blur(50px);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: extBeam 15s ease-in-out infinite alternate;
+}
+
+/* --- warm --------------------------------------------------------------- */
+
+.ext-warm__spot {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  filter: blur(10px);
+  mix-blend-mode: screen;
+}
+
+.ext-warm__spot--left {
+  left: 90px;
+  top: 30px;
+  width: 1600px;
+  height: 2100px;
+  transform: rotate(14deg);
+  transform-origin: top center;
+  background: conic-gradient(from 133deg at 50% 0%, transparent 0deg, rgba(255, 229, 171, 0.2) 10deg, rgba(255, 218, 150, 0.05) 18deg, transparent 30deg);
+  animation: extSpot 15s ease-in-out infinite alternate;
+}
+
+.ext-warm__spot--right {
+  right: 80px;
+  top: 20px;
+  width: 1700px;
+  height: 2100px;
+  transform: rotate(-13deg);
+  transform-origin: top center;
+  background: conic-gradient(from 186deg at 50% 0%, transparent 0deg, rgba(255, 229, 171, 0.16) 9deg, rgba(255, 218, 150, 0.04) 17deg, transparent 28deg);
+  animation: extSpot 19s ease-in-out infinite alternate-reverse;
+}
+
+.ext-bokeh {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ext-bokeh i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 231, 169, 0.95) 0%, rgba(255, 177, 88, 0.38) 37%, transparent 71%);
+  filter: blur(12px);
+  animation: extBokeh 14s ease-in-out infinite alternate;
+}
+
+.ext-warm__silk {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 4096px;
+  height: 2160px;
+  animation: extRibbon 22s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes extGlow {
+  from {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+@keyframes extRibbon {
+  from {
+    transform: translate3d(-26px, 16px, 0);
+  }
+  to {
+    transform: translate3d(32px, -22px, 0);
+  }
+}
+
+@keyframes extSweep {
+  from {
+    transform: translateX(-380px) rotate(27deg);
+    opacity: 0.45;
+  }
+  to {
+    transform: translateX(3300px) rotate(27deg);
+    opacity: 0.95;
+  }
+}
+
+@keyframes extAurora {
+  from {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) rotate(-10deg) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-5deg) scale(1.08);
+  }
+}
+
+@keyframes extBeam {
+  from {
+    transform: rotate(30deg) translateX(-120px);
+    opacity: 0.35;
+  }
+  to {
+    transform: rotate(30deg) translateX(240px);
+    opacity: 0.8;
+  }
+}
+
+@keyframes extSpot {
+  from {
+    opacity: 0.55;
+    transform: rotate(11deg) scaleX(0.94);
+  }
+  to {
+    opacity: 0.95;
+    transform: rotate(16deg) scaleX(1.04);
+  }
+}
+
+@keyframes extBokeh {
+  from {
+    transform: translate3d(-24px, 24px, 0) scale(0.86);
+    opacity: 0.45;
+  }
+  to {
+    transform: translate3d(30px, -44px, 0) scale(1.16);
+    opacity: 1;
+  }
+}
