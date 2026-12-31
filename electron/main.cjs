@@ -484,6 +484,46 @@ function ensureAudienceWindow() {
   return { ok: true, status: getAudienceStatus() }
 }
 
+function sanitizeVideoProgress(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  if (
+    typeof raw.currentTime !== 'number' ||
+    !Number.isFinite(raw.currentTime) ||
+    raw.currentTime < 0 ||
+    typeof raw.duration !== 'number' ||
+    !Number.isFinite(raw.duration) ||
+    raw.duration < 0
+  ) {
+    return null
+  }
+  return {
+    currentTime: raw.currentTime,
+    duration: raw.duration,
+    paused: Boolean(raw.paused),
+    ended: Boolean(raw.ended),
+    readyState: Number.isInteger(raw.readyState)
+      ? Math.max(0, Math.min(4, raw.readyState))
+      : 0,
+  }
+}
+
+function validVideoSeekCommand(raw) {
+  return Boolean(
+    raw &&
+      typeof raw === 'object' &&
+      Number.isInteger(raw.token) &&
+      raw.token >= 0 &&
+      typeof raw.itemId === 'string' &&
+      raw.itemId.length > 0 &&
+      raw.itemId.length <= 100 &&
+      Number.isInteger(raw.restartKey) &&
+      raw.restartKey >= 0 &&
+      typeof raw.time === 'number' &&
+      Number.isFinite(raw.time) &&
+      raw.time >= 0,
+  )
+}
+
 function registerAudienceIpc() {
   ipcMain.handle('gala:audience-status', (event) => {
     if (!isTrustedSender(event)) return null
@@ -525,6 +565,48 @@ function registerAudienceIpc() {
       // the next edit / 上屏 press brings it back automatically.
       const target = pickExternalDisplay()
       if (target) createAudienceWindow(target)
+    }
+  })
+
+  // Audience window → workbench: the real <video> there is the only playback
+  // while live (the preview is frozen for performance). Reports are tagged by
+  // main with the currently published item/cue generation so stale samples
+  // from a previous programme can never move the workbench slider.
+  ipcMain.on('gala:audience-video-progress', (event, raw) => {
+    if (!isAudienceSender(event) || !audienceState) return
+    if (!raw || typeof raw !== 'object') return
+    if (raw.itemId !== audienceState.liveItem.id) return
+    if (raw.restartKey !== audienceState.cueNonce) return
+    const sample = sanitizeVideoProgress(raw)
+    if (!sample) return
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return
+    try {
+      mainWindow.webContents.send('gala:video-progress', {
+        ...sample,
+        owner: 'audience',
+        itemId: audienceState.liveItem.id,
+        restartKey: audienceState.cueNonce,
+        updatedAt: Date.now(),
+      })
+    } catch {
+      /* The workbench may be closing. */
+    }
+  })
+
+  // Workbench → audience: forward an explicit, validated seek request only.
+  ipcMain.on('gala:audience-video-command', (event, command) => {
+    if (!isTrustedSender(event) || !validVideoSeekCommand(command)) return
+    if (!audienceWindow || audienceWindow.isDestroyed()) return
+    if (audienceWindow.webContents.isDestroyed()) return
+    try {
+      audienceWindow.webContents.send('gala:audience-video-command', {
+        token: command.token,
+        itemId: command.itemId,
+        restartKey: command.restartKey,
+        time: command.time,
+      })
+    } catch {
+      /* The audience window may have just closed. */
     }
   })
 }

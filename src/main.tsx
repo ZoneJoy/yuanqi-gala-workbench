@@ -7,6 +7,13 @@ import './styles/app.css'
 import './styles/templates.css'
 import './styles/song-themes.css'
 import './styles/external.css'
+import './styles/layout-editor.css'
+import './styles/daylily.css'
+import './styles/main-redesign.css'
+import './styles/ceremony.css'
+import './styles/monitor.css'
+import './styles/motion.css'
+import './styles/ferrari.css'
 
 const isAudienceView =
   new URLSearchParams(window.location.search).get('view') === 'audience'

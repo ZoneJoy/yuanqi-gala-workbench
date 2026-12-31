@@ -1,10 +1,11 @@
-import type { CueItem, EventInfo } from '../types'
+﻿import type { CueItem, EventInfo } from '../types'
 import { CATEGORY_META } from '../data'
 import { fitFontSize, mulberry32, pad2 } from '../utils'
 import { GoldDust, GrainOverlay, StarField, TemplateTopbar } from './decor'
+import { performerTextStyle, titleTextStyle } from '../titleStyle'
 
 /**
- * Nine song-specific scenes made for the 示例班 programme. They share a fixed
+ * Ten song-specific scenes made for the demo programme. They share a fixed
  * 4096×2160 layout with the generic templates, so preview / HDMI audience /
  * the single-screen overlay all use exactly the same artwork.
  */
@@ -52,7 +53,7 @@ function StoryCopy({
       </div>
       <h1
         className={`story-title story-title--${variant}`}
-        style={{ fontSize: titleSize }}
+        style={titleTextStyle(item, titleSize)}
       >
         {item.title}
       </h1>
@@ -62,7 +63,9 @@ function StoryCopy({
         <span />
       </div>
       {item.performer.trim() !== '' && (
-        <p className="story-performer">{item.performer}</p>
+        <p className="story-performer" style={performerTextStyle(item, 96)}>
+          {item.performer}
+        </p>
       )}
     </div>
   )

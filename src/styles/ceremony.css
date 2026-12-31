@@ -1,0 +1,607 @@
+/* --------------------------------------------------------------------------
+ * Fixed ceremony pages: 升国旗仪式 · 班长发言 · 班主任总结发言
+ * Authored in the same 4096×2160 template space as every other cue.
+ * ------------------------------------------------------------------------ */
+
+.tpl-ceremony {
+  color: #fff0ca;
+  font-family: var(--font-serif);
+}
+
+.ceremony-bg {
+  position: absolute;
+  inset: 0;
+}
+
+.ceremony-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(11, 1, 2, 0.48) 0%, transparent 22%, transparent 76%, rgba(8, 1, 1, 0.64) 100%),
+    linear-gradient(90deg, rgba(8, 1, 1, 0.48), transparent 17%, transparent 83%, rgba(8, 1, 1, 0.48));
+}
+
+/* ---------------- 升国旗仪式 ---------------- */
+
+.ceremony-bg--flag {
+  background:
+    linear-gradient(122deg, rgba(255, 208, 125, 0.07) 0%, transparent 36%, rgba(255, 199, 110, 0.04) 62%, transparent 100%),
+    linear-gradient(164deg, #240607 0%, #521113 32%, #79181a 57%, #430c0d 80%, #170304 100%);
+}
+
+.flag-curtain {
+  position: absolute;
+  top: -4%;
+  bottom: -4%;
+  z-index: 2;
+  width: 520px;
+  opacity: 0.9;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0 30px, transparent 30px 95px, rgba(255, 196, 117, 0.06) 98px 112px, transparent 116px 182px),
+    linear-gradient(90deg, #260506 0%, #451011 36%, #7e1a1b 67%, #451011 86%, #2a0607 100%);
+  box-shadow: 0 0 90px rgba(0, 0, 0, 0.42);
+  pointer-events: none;
+}
+
+.flag-curtain--left {
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 74% 100%, 0 100%);
+}
+
+.flag-curtain--right {
+  right: 0;
+  transform: scaleX(-1);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 26% 100%);
+}
+
+.flag-curtain::after {
+  content: "";
+  position: absolute;
+  right: 28%;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: linear-gradient(180deg, #b78042, #ffe3a6 30%, #c88e4c 68%, #f5ce86);
+  box-shadow: 0 0 28px rgba(255, 181, 93, 0.24);
+}
+
+.flag-curtain--right::after {
+  right: auto;
+  left: 28%;
+}
+
+.flag-glowbeam {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 1;
+  width: 1500px;
+  height: 100%;
+  margin-left: -750px;
+  opacity: 0.86;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 207, 128, 0.075) 39%, rgba(255, 220, 157, 0.13) 50%, rgba(255, 207, 128, 0.075) 61%, transparent 100%);
+  clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.flag-event {
+  position: absolute;
+  left: 50%;
+  top: 108px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  transform: translateX(-50%);
+  color: rgba(255, 226, 169, 0.72);
+  font-family: var(--font-sans);
+  font-size: 36px;
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+}
+
+.flag-event i {
+  color: #dca85a;
+  font-size: 20px;
+  font-style: normal;
+}
+
+.flag-content {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 252px;
+  text-align: center;
+}
+
+.flag-kicker {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  color: #f4cf8a;
+  font-family: var(--font-sans);
+  font-size: 43px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+}
+
+.flag-star {
+  color: #ffd97e;
+  font-size: 34px;
+  text-shadow: 0 0 18px rgba(255, 183, 80, 0.55);
+}
+
+.flag-title {
+  max-width: max-content;
+  margin: 20px 0 0;
+  color: #ffe9ba;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: 0.11em;
+  white-space: nowrap;
+  text-shadow:
+    0 5px 0 rgba(85, 12, 10, 0.7),
+    0 18px 42px rgba(16, 1, 1, 0.54),
+    0 0 50px rgba(255, 184, 81, 0.14);
+}
+
+.flag-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+  width: 880px;
+  margin-top: 18px;
+  color: #e6b667;
+}
+
+.flag-rule span {
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 215, 143, 0.72));
+}
+
+.flag-rule span:last-child {
+  transform: scaleX(-1);
+}
+
+.flag-rule i {
+  font-size: 28px;
+  font-style: normal;
+}
+
+.flag-focus {
+  position: relative;
+  width: 1230px;
+  height: 760px;
+  margin-top: 34px;
+}
+
+.flag-pole {
+  position: absolute;
+  left: 86px;
+  top: -22px;
+  bottom: -24px;
+  z-index: 2;
+  width: 26px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8f582a 0%, #faf0cf 24%, #f4ce86 48%, #b57939 75%, #f4d593 100%);
+  box-shadow: 0 0 32px rgba(255, 201, 119, 0.24);
+}
+
+.flag-pole::before {
+  content: "";
+  position: absolute;
+  left: -66px;
+  right: -66px;
+  bottom: -10px;
+  height: 52px;
+  border-radius: 50% 50% 8px 8px;
+  background: linear-gradient(180deg, #d49b54, #75431f 55%, #3d1e0c);
+  box-shadow: 0 15px 28px rgba(0, 0, 0, 0.38);
+}
+
+.flag-pole__finial {
+  position: absolute;
+  left: 50%;
+  top: -44px;
+  width: 72px;
+  height: 72px;
+  transform: translateX(-50%) rotate(45deg);
+  border: 5px solid #f7d995;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #ffe9b1, #b77a37);
+  box-shadow: 0 0 28px rgba(255, 196, 99, 0.5);
+}
+
+.flag-cloth {
+  position: absolute;
+  left: 112px;
+  top: 16px;
+  z-index: 1;
+  width: 1080px;
+  height: 720px;
+  overflow: visible;
+  border-radius: 8px;
+  transform-origin: left center;
+  filter: drop-shadow(0 26px 36px rgba(0, 0, 0, 0.48));
+  animation: flagWave 7s ease-in-out infinite alternate;
+}
+
+.flag-cloth svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+}
+
+.flag-caption {
+  margin: 24px 0 0;
+  color: rgba(255, 228, 176, 0.78);
+  font-family: var(--font-sans);
+  font-size: 44px;
+  font-weight: 400;
+  letter-spacing: 0.42em;
+}
+
+.tpl-flag .gold-dust {
+  opacity: 0.42;
+}
+
+@keyframes flagWave {
+  from {
+    transform: perspective(2400px) rotateY(-1.5deg) skewY(-0.8deg) scale(1.005);
+  }
+  to {
+    transform: perspective(2400px) rotateY(1.8deg) skewY(1.2deg) scale(1.015);
+  }
+}
+
+/* ---------------- 班长发言 / 班主任总结发言 ---------------- */
+
+.speech-bg {
+  background:
+    linear-gradient(123deg, rgba(255, 204, 127, 0.065) 0%, transparent 31%, transparent 71%, rgba(255, 188, 102, 0.03) 100%),
+    linear-gradient(156deg, #1c0305 0%, #3f0b0d 26%, #691419 54%, #360a0c 79%, #160304 100%);
+}
+
+.tpl-speech--teacher .speech-bg {
+  background:
+    linear-gradient(125deg, rgba(255, 213, 136, 0.075) 0%, transparent 30%, rgba(255, 196, 114, 0.04) 63%, transparent 100%),
+    linear-gradient(155deg, #1e0505 0%, #42120d 28%, #6a261a 54%, #38120e 80%, #170504 100%);
+}
+
+.speech-fan {
+  position: absolute;
+  right: -520px;
+  top: -260px;
+  z-index: 1;
+  width: 1800px;
+  height: 1800px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 210, 133, 0.15);
+  background:
+    repeating-conic-gradient(from 12deg, rgba(255, 207, 134, 0.065) 0deg 4deg, transparent 4deg 12deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 38%, #000 51%, rgba(0, 0, 0, 0.3) 72%, transparent 90%);
+  mask-image: radial-gradient(circle, transparent 0 38%, #000 51%, rgba(0, 0, 0, 0.3) 72%, transparent 90%);
+  opacity: 0.62;
+  pointer-events: none;
+}
+
+.speech-ribbons {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.speech-ribbons svg {
+  width: 100%;
+  height: 100%;
+}
+
+.speech-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.speech-screen__arch {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 2770px;
+  height: 1320px;
+  border: 3px solid rgba(255, 213, 142, 0.24);
+  border-radius: 90px 90px 28px 28px;
+  transform: translate(-50%, -50%);
+}
+
+.speech-screen__arch--inner {
+  width: 2860px;
+  height: 1400px;
+  border-color: rgba(255, 213, 142, 0.11);
+  border-radius: 104px 104px 38px 38px;
+}
+
+.speech-screen__glow {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 2300px;
+  height: 1000px;
+  margin: -500px 0 0 -1150px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 192, 107, 0.1) 32%, rgba(255, 216, 148, 0.09) 50%, rgba(255, 192, 107, 0.1) 68%, transparent 100%);
+}
+
+.tpl-speech--teacher .speech-screen__glow {
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 212, 134, 0.11) 32%, rgba(255, 219, 151, 0.08) 50%, rgba(255, 186, 102, 0.1) 68%, transparent 100%);
+}
+
+.speech-topline {
+  position: absolute;
+  left: 50%;
+  top: 112px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  transform: translateX(-50%);
+  color: rgba(255, 226, 170, 0.77);
+  font-family: var(--font-serif);
+  font-size: 39px;
+  letter-spacing: 0.15em;
+  white-space: nowrap;
+}
+
+.speech-topline__dot {
+  color: #d8a359;
+  font-size: 21px;
+}
+
+.speech-topline__date {
+  font-family: var(--font-sans);
+  font-size: 33px;
+  letter-spacing: 0.2em;
+}
+
+.speech-content {
+  position: absolute;
+  left: 50%;
+  top: 49%;
+  z-index: 12;
+  width: 2950px;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.speech-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  margin-bottom: 22px;
+  color: rgba(255, 213, 139, 0.82);
+  font-family: var(--font-sans);
+  font-size: 35px;
+  font-weight: 500;
+  letter-spacing: 0.36em;
+}
+
+.speech-kicker__line {
+  width: 180px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 211, 139, 0.68));
+}
+
+.speech-kicker__line:last-child {
+  transform: scaleX(-1);
+}
+
+.speech-title-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.speech-title {
+  max-width: max-content;
+  margin: 0;
+  padding: 0 0.09em;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.11em;
+  white-space: nowrap;
+  filter: drop-shadow(0 22px 36px rgba(19, 1, 2, 0.5)) drop-shadow(0 4px 0 rgba(76, 15, 10, 0.48));
+}
+
+.speech-quote {
+  position: absolute;
+  left: -150px;
+  top: -66px;
+  color: rgba(255, 207, 134, 0.27);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 280px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.speech-quote--end {
+  left: auto;
+  right: -155px;
+  top: auto;
+  bottom: -130px;
+}
+
+.tpl-speech--teacher .speech-title {
+  color: #ffe8b6;
+  letter-spacing: 0.055em;
+}
+
+.speech-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  width: 880px;
+  margin: 32px auto 0;
+  color: #e5b56c;
+}
+
+.speech-divider span {
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 212, 142, 0.68));
+}
+
+.speech-divider span:last-child {
+  transform: scaleX(-1);
+}
+
+.speech-divider b {
+  font-size: 42px;
+  line-height: 1;
+  text-shadow: 0 0 24px rgba(255, 180, 90, 0.4);
+}
+
+.speech-lead {
+  margin: 30px 0 0;
+  color: #ffe6bd;
+  font-size: 76px;
+  font-weight: 500;
+  letter-spacing: 0.27em;
+  text-shadow: 0 7px 23px rgba(35, 2, 3, 0.42);
+}
+
+.speech-performer {
+  margin: 26px 0 0;
+  color: #ffe2b0;
+  letter-spacing: 0.14em;
+}
+
+.speech-glyph-wrap {
+  position: absolute;
+  right: 380px;
+  bottom: 220px;
+  z-index: 5;
+  color: rgba(255, 211, 135, 0.28);
+  pointer-events: none;
+}
+
+.tpl-speech--monitor .speech-glyph-wrap {
+  right: 350px;
+  bottom: 176px;
+  transform: rotate(8deg);
+}
+
+.speech-glyph {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.speech-glyph--mic {
+  width: 250px;
+  height: 370px;
+  stroke-width: 10;
+}
+
+.speech-glyph--book {
+  width: 700px;
+  height: 470px;
+}
+
+.tpl-speech--monitor .speech-glyph-wrap {
+  left: 300px;
+  right: auto;
+  top: 186px;
+  bottom: auto;
+  transform: rotate(-8deg);
+}
+
+.tpl-speech--teacher .speech-glyph-wrap {
+  left: 50%;
+  right: auto;
+  bottom: 115px;
+  transform: translateX(-50%);
+  color: rgba(255, 215, 144, 0.2);
+}
+
+.speech-seal {
+  position: absolute;
+  right: 350px;
+  top: 400px;
+  z-index: 13;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 138px;
+  height: 138px;
+  border: 5px double rgba(255, 214, 144, 0.72);
+  border-radius: 16px;
+  color: rgba(255, 224, 168, 0.84);
+  font-family: var(--font-kai);
+  font-size: 92px;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(5deg);
+}
+
+.tpl-speech--teacher .speech-seal {
+  right: 378px;
+  top: 390px;
+  border-color: rgba(255, 215, 147, 0.56);
+  color: rgba(255, 224, 169, 0.7);
+}
+
+.speech-side-note {
+  position: absolute;
+  left: 312px;
+  top: 50%;
+  z-index: 13;
+  color: rgba(255, 215, 147, 0.52);
+  font-family: var(--font-serif);
+  font-size: 43px;
+  letter-spacing: 0.3em;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%);
+}
+
+.tpl-speech--teacher .speech-side-note {
+  left: auto;
+  right: 318px;
+  color: rgba(255, 219, 155, 0.48);
+}
+
+.tpl-speech .gold-dust {
+  opacity: 0.55;
+}
+
+.tpl-speech .tpl-grain {
+  z-index: 24;
+}
+
+.category-text--ceremony i {
+  background: #e8bf7d;
+}
+
+.ui-category--ceremony {
+  border-color: rgba(232, 191, 125, 0.38);
+  background: rgba(117, 67, 26, 0.3);
+  color: #f4d295;
+}

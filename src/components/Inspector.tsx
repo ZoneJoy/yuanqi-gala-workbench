@@ -1,6 +1,8 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   CircleAlert,
   Drama,
@@ -10,6 +12,8 @@ import {
   Mic2,
   Music2,
   PersonStanding,
+  Plus,
+  RotateCcw,
   Sparkles,
   Trash2,
   Upload,
@@ -18,13 +22,33 @@ import {
 } from 'lucide-react'
 import {
   CATEGORY_META,
+  MAX_PROGRAMS,
   PROGRAM_THEMES,
 } from '../data'
 import { pad2 } from '../utils'
+import {
+  DEFAULT_EXTRA_LAYER_STYLE,
+  DEFAULT_PERFORMER_STYLE,
+  DEFAULT_TITLE_STYLE,
+  EXTRA_LAYER_IDS,
+  EXTRA_LAYER_LABELS,
+  EXTRA_LAYER_SCALE_MAX,
+  EXTRA_LAYER_SCALE_MIN,
+  TITLE_FONT_OPTIONS,
+  TITLE_OFFSET_MAX,
+  TITLE_OFFSET_MIN,
+  TITLE_SCALE_MAX,
+  TITLE_SCALE_MIN,
+  isCustomTitleStyle,
+  isCustomPerformerStyle,
+  isExtraLayerStyleCustom,
+} from '../titleStyle'
 import type {
   Category,
   CueItem,
   EventInfo,
+  ExtraLayerId,
+  ExtraLayerStyle,
 } from '../types'
 
 interface InspectorProps {
@@ -38,6 +62,9 @@ interface InspectorProps {
   onPickMedia: () => void
   onOpenMusic: () => void
   onClearMedia: (id: string) => void
+  onDeleteProgram: (id: string) => void
+  onMoveProgram: (id: string, direction: -1 | 1) => void
+  onInsertProgramAfter: (id: string) => void
 }
 
 const CATEGORY_OPTIONS: {
@@ -228,6 +255,12 @@ function ProgramInspector({
   onPickMedia,
   onOpenMusic,
   onClearMedia,
+  onDeleteProgram,
+  onMoveProgram,
+  onInsertProgramAfter,
+  canMoveUp,
+  canMoveDown,
+  canInsert,
 }: {
   item: CueItem
   selectedIsLive: boolean
@@ -236,8 +269,25 @@ function ProgramInspector({
   onPickMedia: () => void
   onOpenMusic: () => void
   onClearMedia: (id: string) => void
+  onDeleteProgram: (id: string) => void
+  onMoveProgram: (id: string, direction: -1 | 1) => void
+  onInsertProgramAfter: (id: string) => void
+  canMoveUp: boolean
+  canMoveDown: boolean
+  canInsert: boolean
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [extraLayer, setExtraLayer] = useState<ExtraLayerId>('topbar')
+  const extraStyle =
+    item.layerStyles?.[extraLayer] ?? DEFAULT_EXTRA_LAYER_STYLE
+  const updateExtraLayer = (patch: Partial<ExtraLayerStyle>) => {
+    onUpdateProgram(item.id, {
+      layerStyles: {
+        ...item.layerStyles,
+        [extraLayer]: { ...extraStyle, ...patch },
+      },
+    })
+  }
   const category = item.category ?? 'song'
   const categoryMeta = CATEGORY_META[category]
   const themeMap = new Map(PROGRAM_THEMES.map((theme) => [theme.id, theme]))
@@ -274,6 +324,54 @@ function ProgramInspector({
           <h2>{item.title || '未命名节目'}</h2>
         </div>
         <InstantChip />
+      </div>
+
+      <div className="program-order" aria-label="节目顺序">
+        <div className="program-order__label">
+          <span>节目顺序</span>
+          <span>调整后自动重新编号</span>
+        </div>
+        <div className="program-order__row">
+          <button
+            type="button"
+            className="order-button order-button--up"
+            disabled={!canMoveUp}
+            onClick={(mouseEvent) => {
+              mouseEvent.currentTarget.blur()
+              onMoveProgram(item.id, -1)
+            }}
+            title="与上一个节目交换位置"
+          >
+            <ArrowUp size={13} />
+            上移
+          </button>
+          <button
+            type="button"
+            className="order-button order-button--down"
+            disabled={!canMoveDown}
+            onClick={(mouseEvent) => {
+              mouseEvent.currentTarget.blur()
+              onMoveProgram(item.id, 1)
+            }}
+            title="与下一个节目交换位置"
+          >
+            <ArrowDown size={13} />
+            下移
+          </button>
+        </div>
+        <button
+          type="button"
+          className="insert-after-button"
+          disabled={!canInsert}
+          onClick={(mouseEvent) => {
+            mouseEvent.currentTarget.blur()
+            onInsertProgramAfter(item.id)
+          }}
+          title="在当前节目和下一个节目之间插入一个新的空节目"
+        >
+          <Plus size={14} strokeWidth={2.4} />
+          在此节目后插入新节目
+        </button>
       </div>
 
       <div className="inspector-section">
@@ -339,6 +437,433 @@ function ProgramInspector({
               )
             })}
           </div>
+        </div>
+      </div>
+
+      <div className="inspector-section title-style-panel">
+        <div className="section-title">
+          <span>标题样式</span>
+          <span className="section-title__hint">
+            {item.source === 'template' ? '只作用于当前节目' : '切回模板生成后显示'}
+          </span>
+        </div>
+
+        <div className="field">
+          <FieldLabel hint="当前节目专属">标题字体</FieldLabel>
+          <div
+            className="segmented segmented--four title-font-picker"
+            role="group"
+            aria-label="标题字体"
+          >
+            {TITLE_FONT_OPTIONS.map((option) => {
+              const active = item.titleFont === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`segment-button title-font-button${active ? ' is-active' : ''}`}
+                  style={{ fontFamily: option.previewFamily }}
+                  onClick={(mouseEvent) => {
+                    mouseEvent.currentTarget.blur()
+                    onUpdateProgram(item.id, { titleFont: option.value })
+                  }}
+                  aria-pressed={active}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <label className="title-slider-field">
+          <span className="title-slider-field__top">
+            <span>标题字号</span>
+            <output>{item.titleScale}%</output>
+          </span>
+          <input
+            className="title-range"
+            type="range"
+            min={TITLE_SCALE_MIN}
+            max={TITLE_SCALE_MAX}
+            step={1}
+            value={item.titleScale}
+            onChange={(inputEvent) =>
+              onUpdateProgram(item.id, {
+                titleScale: Number(inputEvent.target.value),
+              })
+            }
+            aria-label="标题字号"
+          />
+          <span className="title-slider-field__ends">
+            <span>{TITLE_SCALE_MIN}%</span>
+            <span>{TITLE_SCALE_MAX}%</span>
+          </span>
+        </label>
+
+        <label className="title-slider-field">
+          <span className="title-slider-field__top">
+            <span>水平位置</span>
+            <output>
+              {item.titleOffsetX > 0 ? '+' : ''}
+              {item.titleOffsetX}px
+            </output>
+          </span>
+          <input
+            className="title-range"
+            type="range"
+            min={TITLE_OFFSET_MIN}
+            max={TITLE_OFFSET_MAX}
+            step={1}
+            value={item.titleOffsetX}
+            onChange={(inputEvent) =>
+              onUpdateProgram(item.id, {
+                titleOffsetX: Number(inputEvent.target.value),
+              })
+            }
+            aria-label="标题水平位置"
+          />
+          <span className="title-slider-field__ends">
+            <span>左移 {Math.abs(TITLE_OFFSET_MIN)}px</span>
+            <span>右移 {TITLE_OFFSET_MAX}px</span>
+          </span>
+        </label>
+
+        <label className="title-slider-field">
+          <span className="title-slider-field__top">
+            <span>垂直位置</span>
+            <output>
+              {item.titleOffsetY > 0 ? '+' : ''}
+              {item.titleOffsetY}px
+            </output>
+          </span>
+          <input
+            className="title-range"
+            type="range"
+            min={TITLE_OFFSET_MIN}
+            max={TITLE_OFFSET_MAX}
+            step={1}
+            value={item.titleOffsetY}
+            onChange={(inputEvent) =>
+              onUpdateProgram(item.id, {
+                titleOffsetY: Number(inputEvent.target.value),
+              })
+            }
+            aria-label="标题垂直位置"
+          />
+          <span className="title-slider-field__ends">
+            <span>上移 {Math.abs(TITLE_OFFSET_MIN)}px</span>
+            <span>下移 {TITLE_OFFSET_MAX}px</span>
+          </span>
+        </label>
+
+        <button
+          type="button"
+          className="text-button title-style-reset"
+          disabled={!isCustomTitleStyle(item)}
+          onClick={(mouseEvent) => {
+            mouseEvent.currentTarget.blur()
+            onUpdateProgram(item.id, { ...DEFAULT_TITLE_STYLE })
+          }}
+        >
+          <RotateCcw size={13} />
+          恢复模板默认标题样式
+        </button>
+
+        <div className="soft-note soft-note--quiet">
+          <Info size={13} />
+          只调整当前节目的标题字体、字号与位置，不影响表演者和其他元素；修改实时预览并自动保存，仅“模板生成”来源显示标题。
+        </div>
+      </div>
+
+      <div className="inspector-section title-style-panel performer-style-panel">
+        <div className="section-title">
+          <span>名字样式</span>
+          <span className="section-title__hint">
+            {item.source === 'template' ? '表演者这一行' : '切回模板生成后显示'}
+          </span>
+        </div>
+
+        <div className="field">
+          <FieldLabel hint="只改样式，名字文字在上方“表演者”里改">
+            名字字体
+          </FieldLabel>
+          <div
+            className="segmented segmented--four title-font-picker performer-font-picker"
+            role="group"
+            aria-label="名字字体"
+          >
+            {TITLE_FONT_OPTIONS.map((option) => {
+              const active = item.performerFont === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`segment-button title-font-button${active ? ' is-active' : ''}`}
+                  style={{ fontFamily: option.previewFamily }}
+                  onClick={(mouseEvent) => {
+                    mouseEvent.currentTarget.blur()
+                    onUpdateProgram(item.id, { performerFont: option.value })
+                  }}
+                  aria-pressed={active}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <label className="title-slider-field">
+          <span className="title-slider-field__top">
+            <span>名字字号</span>
+            <output>{item.performerScale}%</output>
+          </span>
+          <input
+            className="title-range"
+            type="range"
+            min={TITLE_SCALE_MIN}
+            max={TITLE_SCALE_MAX}
+            step={1}
+            value={item.performerScale}
+            onChange={(inputEvent) =>
+              onUpdateProgram(item.id, {
+                performerScale: Number(inputEvent.target.value),
+              })
+            }
+            aria-label="名字字号"
+          />
+          <span className="title-slider-field__ends">
+            <span>{TITLE_SCALE_MIN}%</span>
+            <span>{TITLE_SCALE_MAX}%</span>
+          </span>
+        </label>
+
+        <label className="title-slider-field">
+          <span className="title-slider-field__top">
+            <span>水平位置</span>
+            <output>
+              {item.performerOffsetX > 0 ? '+' : ''}
+              {item.performerOffsetX}px
+            </output>
+          </span>
+          <input
+            className="title-range"
+            type="range"
+            min={TITLE_OFFSET_MIN}
+            max={TITLE_OFFSET_MAX}
+            step={1}
+            value={item.performerOffsetX}
+            onChange={(inputEvent) =>
+              onUpdateProgram(item.id, {
+                performerOffsetX: Number(inputEvent.target.value),
+              })
+            }
+            aria-label="名字水平位置"
+          />
+          <span className="title-slider-field__ends">
+            <span>左移 {Math.abs(TITLE_OFFSET_MIN)}px</span>
+            <span>右移 {TITLE_OFFSET_MAX}px</span>
+          </span>
+        </label>
+
+        <label className="title-slider-field">
+          <span className="title-slider-field__top">
+            <span>垂直位置</span>
+            <output>
+              {item.performerOffsetY > 0 ? '+' : ''}
+              {item.performerOffsetY}px
+            </output>
+          </span>
+          <input
+            className="title-range"
+            type="range"
+            min={TITLE_OFFSET_MIN}
+            max={TITLE_OFFSET_MAX}
+            step={1}
+            value={item.performerOffsetY}
+            onChange={(inputEvent) =>
+              onUpdateProgram(item.id, {
+                performerOffsetY: Number(inputEvent.target.value),
+              })
+            }
+            aria-label="名字垂直位置"
+          />
+          <span className="title-slider-field__ends">
+            <span>上移 {Math.abs(TITLE_OFFSET_MIN)}px</span>
+            <span>下移 {TITLE_OFFSET_MAX}px</span>
+          </span>
+        </label>
+
+        <button
+          type="button"
+          className="text-button title-style-reset performer-style-reset"
+          disabled={!isCustomPerformerStyle(item)}
+          onClick={(mouseEvent) => {
+            mouseEvent.currentTarget.blur()
+            onUpdateProgram(item.id, { ...DEFAULT_PERFORMER_STYLE })
+          }}
+        >
+          <RotateCcw size={13} />
+          恢复模板默认名字样式
+        </button>
+
+        <div className="soft-note soft-note--quiet">
+          <Info size={13} />
+          只调整当前节目表演者/名字这一行的字体、字号与位置，不影响标题、装饰和其他节目；修改实时预览并自动保存，仅“模板生成”来源显示名字。
+        </div>
+      </div>
+
+      <div className="inspector-section extra-layer-panel">
+        <div className="section-title">
+          <span>其他文字层</span>
+          <span className="section-title__hint">每层独立拖动 / 调整</span>
+        </div>
+
+        <div
+          className="segmented segmented--four extra-layer-picker"
+          role="tablist"
+          aria-label="选择其他文字层"
+        >
+          {EXTRA_LAYER_IDS.map((role) => {
+            const active = extraLayer === role
+            return (
+              <button
+                key={role}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`segment-button${active ? ' is-active' : ''}`}
+                data-extra-layer={role}
+                onClick={() => setExtraLayer(role)}
+              >
+                {EXTRA_LAYER_LABELS[role]}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="field extra-layer-field">
+          <FieldLabel hint="只改所选的一层">所选层字体</FieldLabel>
+          <div
+            className="segmented segmented--four title-font-picker"
+            role="group"
+            aria-label="所选文字层字体"
+          >
+            {TITLE_FONT_OPTIONS.map((option) => {
+              const active = extraStyle.font === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`segment-button title-font-button${active ? ' is-active' : ''}`}
+                  style={{ fontFamily: option.previewFamily }}
+                  aria-pressed={active}
+                  onClick={(mouseEvent) => {
+                    mouseEvent.currentTarget.blur()
+                    updateExtraLayer({ font: option.value })
+                  }}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <label className="title-slider-field">
+          <span className="title-slider-field__top">
+            <span>所选层字号</span>
+            <output>{extraStyle.scale}%</output>
+          </span>
+          <input
+            className="title-range"
+            type="range"
+            min={EXTRA_LAYER_SCALE_MIN}
+            max={EXTRA_LAYER_SCALE_MAX}
+            step={1}
+            value={extraStyle.scale}
+            aria-label="所选文字层字号"
+            onChange={(inputEvent) =>
+              updateExtraLayer({ scale: Number(inputEvent.target.value) })
+            }
+          />
+          <span className="title-slider-field__ends">
+            <span>{EXTRA_LAYER_SCALE_MIN}%</span>
+            <span>{EXTRA_LAYER_SCALE_MAX}%</span>
+          </span>
+        </label>
+
+        <label className="title-slider-field">
+          <span className="title-slider-field__top">
+            <span>水平位置</span>
+            <output>
+              {extraStyle.offsetX > 0 ? '+' : ''}
+              {extraStyle.offsetX}px
+            </output>
+          </span>
+          <input
+            className="title-range"
+            type="range"
+            min={TITLE_OFFSET_MIN}
+            max={TITLE_OFFSET_MAX}
+            step={1}
+            value={extraStyle.offsetX}
+            aria-label="所选文字层水平位置"
+            onChange={(inputEvent) =>
+              updateExtraLayer({ offsetX: Number(inputEvent.target.value) })
+            }
+          />
+          <span className="title-slider-field__ends">
+            <span>左移 {Math.abs(TITLE_OFFSET_MIN)}px</span>
+            <span>右移 {TITLE_OFFSET_MAX}px</span>
+          </span>
+        </label>
+
+        <label className="title-slider-field">
+          <span className="title-slider-field__top">
+            <span>垂直位置</span>
+            <output>
+              {extraStyle.offsetY > 0 ? '+' : ''}
+              {extraStyle.offsetY}px
+            </output>
+          </span>
+          <input
+            className="title-range"
+            type="range"
+            min={TITLE_OFFSET_MIN}
+            max={TITLE_OFFSET_MAX}
+            step={1}
+            value={extraStyle.offsetY}
+            aria-label="所选文字层垂直位置"
+            onChange={(inputEvent) =>
+              updateExtraLayer({ offsetY: Number(inputEvent.target.value) })
+            }
+          />
+          <span className="title-slider-field__ends">
+            <span>上移 {Math.abs(TITLE_OFFSET_MIN)}px</span>
+            <span>下移 {TITLE_OFFSET_MAX}px</span>
+          </span>
+        </label>
+
+        <button
+          type="button"
+          className="text-button title-style-reset extra-layer-reset"
+          disabled={!isExtraLayerStyleCustom(item.layerStyles?.[extraLayer])}
+          onClick={(mouseEvent) => {
+            mouseEvent.currentTarget.blur()
+            const nextLayers = { ...item.layerStyles }
+            delete nextLayers[extraLayer]
+            onUpdateProgram(item.id, { layerStyles: nextLayers })
+          }}
+        >
+          <RotateCcw size={13} />
+          恢复“{EXTRA_LAYER_LABELS[extraLayer]}”默认样式
+        </button>
+
+        <div className="soft-note soft-note--quiet">
+          <Info size={13} />
+          先点预览顶部“自由拖动”，即可在画面里分别按住这些文字层拖动：顶栏（晚会名/日期）、品类序号（标签/节目号/题签）、底部文案、右下角水印。也可以在这里改所选层字体、字号和位置。每层独立，不会带着其他元素走；修改会实时预览并自动保存。
         </div>
       </div>
 
@@ -656,6 +1181,24 @@ function ProgramInspector({
           <small>{audioDetail}</small>
         </span>
       </div>
+
+      <div className="danger-zone">
+        <button
+          type="button"
+          className="danger-button"
+          onClick={(mouseEvent) => {
+            mouseEvent.currentTarget.blur()
+            const confirmed = window.confirm(
+              `确定删除节目 ${pad2(item.number)}《${item.title || '未命名节目'}》吗？\n删除后会自动重新编号并保存，不能撤销。`,
+            )
+            if (confirmed) onDeleteProgram(item.id)
+          }}
+        >
+          <Trash2 size={14} />
+          删除这个节目
+        </button>
+        <span>从节目单移除，后面的节目自动重新编号；若正在上屏，会回到主视觉。</span>
+      </div>
     </>
   )
 }
@@ -671,7 +1214,14 @@ export function Inspector({
   onPickMedia,
   onOpenMusic,
   onClearMedia,
+  onDeleteProgram,
+  onMoveProgram,
+  onInsertProgramAfter,
 }: InspectorProps) {
+  const programIndex =
+    selectedItem.kind === 'program'
+      ? programs.findIndex((program) => program.id === selectedItem.id)
+      : -1
   return (
     <aside className="inspector" aria-label="设置面板">
       {selectedItem.kind === 'main' ? (
@@ -689,6 +1239,12 @@ export function Inspector({
           onPickMedia={onPickMedia}
           onOpenMusic={onOpenMusic}
           onClearMedia={onClearMedia}
+          onDeleteProgram={onDeleteProgram}
+          onMoveProgram={onMoveProgram}
+          onInsertProgramAfter={onInsertProgramAfter}
+          canMoveUp={programIndex > 0}
+          canMoveDown={programIndex >= 0 && programIndex < programs.length - 1}
+          canInsert={programs.length < MAX_PROGRAMS}
         />
       )}
     </aside>

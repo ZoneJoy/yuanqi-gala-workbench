@@ -3,10 +3,11 @@ import {
   ChevronRight,
   Film,
   Music2,
+  Plus,
   Radio,
   Sparkles,
 } from 'lucide-react'
-import { CATEGORY_META, formatCueLabel } from '../data'
+import { CATEGORY_META, MAX_PROGRAMS, formatCueLabel } from '../data'
 import type { CueItem, EventInfo } from '../types'
 
 interface CueSidebarProps {
@@ -15,6 +16,7 @@ interface CueSidebarProps {
   selectedId: string
   liveId: string
   onSelect: (id: string) => void
+  onAddProgram: () => void
 }
 
 const CATEGORY_ORDER = ['song', 'crosstalk', 'skit', 'dance'] as const
@@ -40,6 +42,7 @@ export function CueSidebar({
   selectedId,
   liveId,
   onSelect,
+  onAddProgram,
 }: CueSidebarProps) {
   const counts = {
     song: programs.filter((item) => item.category === 'song').length,
@@ -114,7 +117,22 @@ export function CueSidebar({
             节目单
             <span className="list-count">{programs.length}</span>
           </div>
-          <span className="list-head__hint">点击预览</span>
+          <div className="list-head__actions">
+            <span className="list-head__hint">点击预览</span>
+            <button
+              type="button"
+              className="add-program-button"
+              onClick={(mouseEvent) => {
+                mouseEvent.currentTarget.blur()
+                onAddProgram()
+              }}
+              disabled={programs.length >= MAX_PROGRAMS}
+              title="在节目单末尾添加一个新节目"
+            >
+              <Plus size={13} strokeWidth={2.5} />
+              添加节目
+            </button>
+          </div>
         </div>
         <div className="list-head__meta">
           {CATEGORY_ORDER.map((category) => (
@@ -128,6 +146,12 @@ export function CueSidebar({
       </div>
 
       <div className="cue-list" role="list">
+        {programs.length === 0 && (
+          <div className="cue-list__empty">
+            <strong>节目单是空的</strong>
+            <span>点上方“添加节目”，开始排节目吧</span>
+          </div>
+        )}
         {programs.map((item) => {
           const category = item.category ?? 'song'
           const meta = CATEGORY_META[category]

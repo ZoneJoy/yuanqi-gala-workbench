@@ -1,0 +1,129 @@
+﻿/* Free-layout editor for every text layer (loaded after template styles). */
+
+/* Per-programme extra-layer transforms. Variables are set on .scene-canvas. */
+.scene-canvas .tpl .tpl-topbar,
+.scene-canvas .tpl .lantern-topline {
+  translate: var(--layer-topbar-x, 0px) var(--layer-topbar-y, 0px);
+  scale: var(--layer-topbar-scale, 1);
+}
+
+.scene-canvas .tpl .star-eyebrow,
+.scene-canvas .tpl .lantern-eyebrow,
+.scene-canvas .tpl .tea-seal,
+.scene-canvas .tpl .tea-program-index,
+.scene-canvas .tpl .joy-kicker,
+.scene-canvas .tpl .joy-pill-row,
+.scene-canvas .tpl .paper-eyebrow,
+.scene-canvas .tpl .story-kicker, .daylily-eyebrow {
+  translate: var(--layer-kicker-x, 0px) var(--layer-kicker-y, 0px);
+  scale: var(--layer-kicker-scale, 1);
+}
+
+.scene-canvas .tpl .star-footer,
+.scene-canvas .tpl .lantern-footer,
+.scene-canvas .tpl .tea-bottomline,
+.scene-canvas .tpl .joy-footer,
+.scene-canvas .tpl .paper-footer,
+.scene-canvas .tpl .story-footer, .daylily-footer {
+  translate: var(--layer-footer-x, 0px) var(--layer-footer-y, 0px);
+  scale: var(--layer-footer-scale, 1);
+}
+
+.scene-canvas .scene-watermark {
+  translate: var(--layer-watermark-x, 0px) var(--layer-watermark-y, 0px);
+  scale: var(--layer-watermark-scale, 1);
+  transform-origin: right bottom;
+}
+
+/* Explicit font choices. “auto” leaves each template's original typography. */
+.scene-canvas[data-layer-font-topbar="serif"] .tpl :is(.tpl-topbar, .lantern-topline),
+.scene-canvas[data-layer-font-kicker="serif"] .tpl :is(.star-eyebrow, .lantern-eyebrow, .tea-seal, .tea-program-index, .joy-kicker, .joy-pill-row, .paper-eyebrow, .story-kicker, .daylily-eyebrow),
+.scene-canvas[data-layer-font-footer="serif"] .tpl :is(.star-footer, .lantern-footer, .tea-bottomline, .joy-footer, .paper-footer, .story-footer, .daylily-footer),
+.scene-canvas[data-layer-font-watermark="serif"] :is(.scene-watermark, .scene-watermark *) { font-family: var(--font-serif); }
+
+.scene-canvas[data-layer-font-topbar="kai"] .tpl :is(.tpl-topbar, .lantern-topline),
+.scene-canvas[data-layer-font-kicker="kai"] .tpl :is(.star-eyebrow, .lantern-eyebrow, .tea-seal, .tea-program-index, .joy-kicker, .joy-pill-row, .paper-eyebrow, .story-kicker, .daylily-eyebrow),
+.scene-canvas[data-layer-font-footer="kai"] .tpl :is(.star-footer, .lantern-footer, .tea-bottomline, .joy-footer, .paper-footer, .story-footer, .daylily-footer),
+.scene-canvas[data-layer-font-watermark="kai"] :is(.scene-watermark, .scene-watermark *) { font-family: var(--font-kai); }
+
+.scene-canvas[data-layer-font-topbar="sans"] .tpl :is(.tpl-topbar, .lantern-topline),
+.scene-canvas[data-layer-font-kicker="sans"] .tpl :is(.star-eyebrow, .lantern-eyebrow, .tea-seal, .tea-program-index, .joy-kicker, .joy-pill-row, .paper-eyebrow, .story-kicker, .daylily-eyebrow),
+.scene-canvas[data-layer-font-footer="sans"] .tpl :is(.star-footer, .lantern-footer, .tea-bottomline, .joy-footer, .paper-footer, .story-footer, .daylily-footer),
+.scene-canvas[data-layer-font-watermark="sans"] :is(.scene-watermark, .scene-watermark *) { font-family: var(--font-sans); }
+
+/* Only while “自由拖动” is active: text layers become solid hit targets. */
+.preview-shell.is-layout-editing .tpl :is(h1, [class*="performer"], .tpl-topbar, .lantern-topline, .star-eyebrow, .lantern-eyebrow, .tea-seal, .tea-program-index, .joy-kicker, .joy-pill-row, .paper-eyebrow, .story-kicker, .daylily-eyebrow, .star-footer, .lantern-footer, .tea-bottomline, .joy-footer, .paper-footer, .story-footer, .daylily-footer),
+.preview-shell.is-layout-editing .scene-watermark {
+  pointer-events: auto !important;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.preview-shell.is-layout-editing .tpl :is(h1, [class*="performer"], .tpl-topbar, .lantern-topline, .star-eyebrow, .lantern-eyebrow, .tea-seal, .tea-program-index, .joy-kicker, .joy-pill-row, .paper-eyebrow, .story-kicker, .daylily-eyebrow, .star-footer, .lantern-footer, .tea-bottomline, .joy-footer, .paper-footer, .story-footer, .daylily-footer):hover,
+.preview-shell.is-layout-editing .scene-watermark:hover {
+  outline: 8px dashed rgba(255, 214, 150, 0.72);
+  outline-offset: 12px;
+  border-radius: 4px;
+}
+
+.preview-shell.is-layout-editing.is-dragging-layer .tpl *,
+.preview-shell.is-layout-editing.is-dragging-layer .scene-watermark {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* Preview header toggle */
+.layout-edit-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(238, 202, 152, 0.18);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.layout-edit-toggle:hover {
+  border-color: rgba(243, 200, 132, 0.42);
+  color: var(--gold-strong);
+}
+
+.layout-edit-toggle.is-active {
+  border-color: rgba(243, 191, 114, 0.55);
+  background: rgba(243, 191, 114, 0.14);
+  color: #ffe1a8;
+}
+
+.layout-edit-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #f6d493;
+  font-size: 10px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.extra-layer-picker .segment-button {
+  min-height: 29px;
+  padding: 0 3px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.extra-layer-picker .segment-button.is-active {
+  background: rgba(235, 190, 123, 0.14);
+  color: #ffe2ae;
+}
+
+.extra-layer-panel .soft-note {
+  line-height: 1.65;
+}

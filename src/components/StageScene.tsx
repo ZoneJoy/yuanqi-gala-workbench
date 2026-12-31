@@ -3,26 +3,47 @@ import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../data'
 import type { CueItem, EventInfo } from '../types'
 import { ExternalBackdrop } from '../templates/ExternalBackdrop'
 import { TemplateScene } from '../templates/TemplateScene'
+import { extraLayerVariables } from '../titleStyle'
+import type { VideoProgressSample, VideoSeekCommand } from '../videoProgress'
 
 function LocalMedia({
   item,
   paused,
   muted,
+  frozen,
+  seekCommand,
+  onProgress,
   onError,
 }: {
   item: CueItem
   paused: boolean
   muted: boolean
+  /** A frozen preview keeps its first frame but does not decode while live. */
+  frozen: boolean
+  seekCommand?: VideoSeekCommand | null
+  onProgress?: (sample: VideoProgressSample) => void
   onError?: (message: string) => void
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [failed, setFailed] = useState(false)
+  const inactive = paused || frozen
+  const onProgressRef = useRef(onProgress)
+  onProgressRef.current = onProgress
 
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
-    if (paused) {
+    if (inactive) {
       video.pause()
+      // The audience copy starts from the beginning, so keep the lightweight
+      // preview on the same opening frame instead of a stale rehearsal frame.
+      if (frozen && video.readyState >= 1 && video.currentTime > 0) {
+        try {
+          video.currentTime = 0
+        } catch {
+          /* Metadata may not be ready yet; it already starts at zero. */
+        }
+      }
       return
     }
     const promise = video.play()
@@ -31,7 +52,69 @@ function LocalMedia({
         /* Autoplay may be denied until a user gesture; the next click retries. */
       })
     }
-  }, [paused])
+  }, [inactive, frozen])
+
+  // Report the real clock of the element that is actually playing. The
+  // workbench preview is frozen while live, so this normally comes from the
+  // HDMI audience window or the single-screen StageOverlay instead.
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || frozen || !onProgressRef.current) return
+    let disposed = false
+    const emit = () => {
+      if (disposed) return
+      onProgressRef.current?.({
+        currentTime: Number.isFinite(video.currentTime) ? video.currentTime : 0,
+        duration: Number.isFinite(video.duration) ? video.duration : 0,
+        paused: video.paused,
+        ended: video.ended,
+        readyState: video.readyState,
+      })
+    }
+    const events = [
+      'loadedmetadata',
+      'durationchange',
+      'timeupdate',
+      'play',
+      'playing',
+      'pause',
+      'seeking',
+      'seeked',
+      'ended',
+    ]
+    for (const eventName of events) video.addEventListener(eventName, emit)
+    const timer = window.setInterval(emit, 250)
+    emit()
+    return () => {
+      disposed = true
+      window.clearInterval(timer)
+      for (const eventName of events) video.removeEventListener(eventName, emit)
+    }
+  }, [frozen, item.mediaKind, item.mediaUrl])
+
+  // A seek command is addressed to exactly one item + cue generation. The
+  // parent only forwards matching commands; setting currentTime works both
+  // while playing and while paused (and is reflected by the next sample).
+  useEffect(() => {
+    const video = videoRef.current
+    const command = seekCommand
+    if (!video || !command) return
+    const applySeek = () => {
+      if (!Number.isFinite(video.duration) || video.duration <= 0) return
+      const target = Math.min(Math.max(0, command.time), Math.max(0, video.duration - 0.01))
+      try {
+        if (Math.abs(video.currentTime - target) > 0.005) video.currentTime = target
+      } catch {
+        /* Metadata may have just changed underneath; the next sample will correct UI. */
+      }
+    }
+    if (video.readyState >= 1) {
+      applySeek()
+      return
+    }
+    video.addEventListener('loadedmetadata', applySeek, { once: true })
+    return () => video.removeEventListener('loadedmetadata', applySeek)
+  }, [seekCommand?.token])
 
   if (failed) {
     return (
@@ -64,8 +147,8 @@ function LocalMedia({
       muted={muted}
       loop
       playsInline
-      autoPlay
-      preload="auto"
+      autoPlay={!inactive}
+      preload={frozen ? 'metadata' : 'auto'}
       disablePictureInPicture
       onError={() => {
         setFailed(true)
@@ -116,6 +199,10 @@ export interface StageSceneProps {
   paused?: boolean
   blackout?: boolean
   restartKey?: number
+  /** Set by the workbench while the live video is playing on the audience screen. */
+  freezeVideo?: boolean
+  seekCommand?: VideoSeekCommand | null
+  onVideoProgress?: (sample: VideoProgressSample) => void
   showDemoBadge?: boolean
   onMediaError?: (message: string) => void
 }
@@ -127,11 +214,32 @@ export function StageScene({
   paused = false,
   blackout = false,
   restartKey = 0,
+  freezeVideo = false,
+  seekCommand = null,
+  onVideoProgress,
   showDemoBadge = false,
   onMediaError,
 }: StageSceneProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(fit === 'preview' ? 0.2 : 1)
+  const [transitionSerial, setTransitionSerial] = useState(0)
+  const mediaIdentity =
+    item.mediaUrl ??
+    (item.mediaMissing
+      ? `missing:${item.mediaPath ?? ''}`
+      : `demo-${item.externalDemo ?? 0}`)
+  const visualSignature =
+    item.source === 'template'
+      ? `template:${item.theme}`
+      : item.source === 'none'
+        ? 'none'
+        : `external:${mediaIdentity}`
+  const contentKey = `${item.id}:${item.source}:${mediaIdentity}:${restartKey}`
+  const previousSceneRef = useRef({
+    restartKey,
+    itemId: item.id,
+    visualSignature,
+  })
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current
@@ -157,14 +265,29 @@ export function StageScene({
     }
   }, [fit])
 
+  // A lightweight gold-edged curtain plays whenever the live scene actually changes:
+  // switching programme, or switching the same live programme between its
+  // template / video / no-background source (or theme / media). Initial
+  // mounts, preview-only edits, text changes and blackout/pause do not replay.
+  useLayoutEffect(() => {
+    const previous = previousSceneRef.current
+    previousSceneRef.current = { restartKey, itemId: item.id, visualSignature }
+    if (
+      restartKey > 0 &&
+      (previous.restartKey !== restartKey ||
+        previous.itemId !== item.id ||
+        previous.visualSignature !== visualSignature)
+    ) {
+      setTransitionSerial((value) => value + 1)
+    }
+  }, [item.id, restartKey, visualSignature])
+
   const isExternal = item.source === 'external'
   const isNoBackground = item.source === 'none'
-  const contentKey = `${item.id}:${item.source}:${
-    item.mediaUrl ??
-    (item.mediaMissing
-      ? `missing:${item.mediaPath ?? ''}`
-      : `demo-${item.externalDemo ?? 0}`)
-  }:${restartKey}`
+  // Ready-made local video/image fills the viewport directly. Avoid scaling a
+  // 4096×2160 canvas every frame on machines where Chromium composites in
+  // software; the video element itself is already the full picture.
+  const isDirectMedia = isExternal && Boolean(item.mediaUrl)
 
   return (
     <div
@@ -172,8 +295,19 @@ export function StageScene({
       className={`scene-viewport scene-viewport--${fit}`}
     >
       <div
-        className="scene-canvas"
-        style={{ transform: `scale(${scale})` }}
+        className={`scene-canvas${isDirectMedia ? ' scene-canvas--direct-media' : ''}`}
+        style={
+          isDirectMedia
+            ? extraLayerVariables(item.layerStyles ?? {})
+            : {
+                transform: `scale(${scale})`,
+                ...extraLayerVariables(item.layerStyles ?? {}),
+              }
+        }
+        data-layer-font-topbar={item.layerStyles?.topbar?.font ?? 'auto'}
+        data-layer-font-kicker={item.layerStyles?.kicker?.font ?? 'auto'}
+        data-layer-font-footer={item.layerStyles?.footer?.font ?? 'auto'}
+        data-layer-font-watermark={item.layerStyles?.watermark?.font ?? 'auto'}
         aria-label={
           isExternal
             ? `${item.title} 现成背景`
@@ -189,6 +323,15 @@ export function StageScene({
                 item={item}
                 paused={paused}
                 muted={fit === 'preview'}
+                frozen={fit === 'preview' && freezeVideo}
+                seekCommand={
+                  seekCommand &&
+                  seekCommand.itemId === item.id &&
+                  seekCommand.restartKey === restartKey
+                    ? seekCommand
+                    : null
+                }
+                onProgress={onVideoProgress}
                 onError={onMediaError}
               />
             ) : item.mediaMissing ? (
@@ -209,6 +352,20 @@ export function StageScene({
           <TemplateWatermark theme={item.theme} />
         )}
       </div>
+
+      {transitionSerial > 0 && (
+        <div
+          key={transitionSerial}
+          className="scene-transition"
+          data-scene-transition={transitionSerial}
+          aria-hidden="true"
+          onAnimationEnd={() => setTransitionSerial(0)}
+        >
+          <span className="scene-transition__panel scene-transition__panel--left" />
+          <span className="scene-transition__panel scene-transition__panel--right" />
+          <span className="scene-transition__glint" />
+        </div>
+      )}
 
       {blackout && <div className="scene-blackout" aria-hidden="true" />}
 

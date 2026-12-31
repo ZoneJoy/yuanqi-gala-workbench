@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AudiencePayload } from './audience'
 import { StageScene } from './components/StageScene'
+import type { VideoSeekCommand } from './videoProgress'
 
 /**
  * Rendered only in the dedicated audience BrowserWindow. It has no titlebar,
@@ -9,6 +10,7 @@ import { StageScene } from './components/StageScene'
  */
 export function AudienceApp() {
   const [payload, setPayload] = useState<AudiencePayload | null>(null)
+  const [seekCommand, setSeekCommand] = useState<VideoSeekCommand | null>(null)
 
   useEffect(() => {
     const audience = window.yuanqiDesktop?.audience
@@ -29,9 +31,13 @@ export function AudienceApp() {
     const unsubscribe = audience.onState((state) => {
       if (active) setPayload(state)
     })
+    const unsubscribeCommand = audience.onVideoCommand((command) => {
+      if (active) setSeekCommand(command)
+    })
     return () => {
       active = false
       if (typeof unsubscribe === 'function') unsubscribe()
+      if (typeof unsubscribeCommand === 'function') unsubscribeCommand()
     }
   }, [])
 
@@ -64,6 +70,14 @@ export function AudienceApp() {
         paused={payload.paused || payload.blackout}
         blackout={payload.blackout}
         restartKey={payload.cueNonce}
+        seekCommand={seekCommand}
+        onVideoProgress={(sample) => {
+          window.yuanqiDesktop?.audience.reportVideoProgress({
+            ...sample,
+            itemId: payload.liveItem.id,
+            restartKey: payload.cueNonce,
+          })
+        }}
       />
     </div>
   )

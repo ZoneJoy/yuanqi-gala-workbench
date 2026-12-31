@@ -22,6 +22,10 @@ import {
   TimeTemplate,
   TownTemplate,
 } from './SongTemplates'
+import { performerTextStyle, titleTextStyle } from '../titleStyle'
+import { DaylilyTemplate } from './DaylilyTemplate'
+import { FlagCeremonyTemplate, SpeechTemplate } from './CeremonyTemplate'
+import { FerrariTemplate } from './FerrariTemplate'
 
 interface TemplateProps {
   item: CueItem
@@ -45,23 +49,155 @@ function programCategory(item: CueItem): string {
  * 主视觉 · 岁启新章
  * ------------------------------------------------------------------------ */
 
+const MAIN_LANTERNS: LanternSpec[] = [
+  { x: 318, scale: 1.03, string: 148, char: '新', delay: -0.8 },
+  { x: 674, scale: 0.7, string: 262, char: '年', delay: -2.1 },
+  { x: 3422, scale: 0.7, string: 282, char: '快', delay: -3.3 },
+  { x: 3780, scale: 1.03, string: 148, char: '乐', delay: -1.6 },
+]
+
 function MainTemplate({ event, paused }: Omit<TemplateProps, 'item'>) {
-  const titleSize = fitFontSize(event.title, 360, 3340, 0.42)
-  const subtitleSize = fitFontSize(event.subtitle, 88, 2560, 0.54)
+  const titleSize = fitFontSize(event.title, 350, 3040, 0.42)
+  const subtitleSize = fitFontSize(event.subtitle, 82, 2420, 0.54)
+  const year = event.date.match(/\d{4}/)?.[0] ?? ''
 
   return (
     <div className={templateClass('main', paused)}>
       <div className="tpl-bg tpl-bg--main" />
-      <div className="main-rays" aria-hidden="true" />
-      <div className="main-halo" aria-hidden="true" />
-      <div className="main-halo main-halo--inner" aria-hidden="true" />
-      <div className="main-halo main-halo--orbit" aria-hidden="true" />
+      <div className="main-brocade" aria-hidden="true" />
+      <div className="main-lightwing main-lightwing--left" aria-hidden="true" />
+      <div className="main-lightwing main-lightwing--right" aria-hidden="true" />
+
+      {year && (
+        <div className="main-year" aria-hidden="true">
+          {year}
+        </div>
+      )}
+
+      <svg
+        className="main-ribbon"
+        viewBox="0 0 4096 2160"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="mainRibbonGold" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#ffd58a" stopOpacity="0" />
+            <stop offset="0.2" stopColor="#ffd58a" stopOpacity="0.42" />
+            <stop offset="0.52" stopColor="#fff0b5" stopOpacity="0.8" />
+            <stop offset="0.8" stopColor="#dc964e" stopOpacity="0.42" />
+            <stop offset="1" stopColor="#ffd58a" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="mainRibbonRed" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#8d1a18" stopOpacity="0" />
+            <stop offset="0.5" stopColor="#e35b3b" stopOpacity="0.46" />
+            <stop offset="1" stopColor="#8d1a18" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path
+          className="main-ribbon__red"
+          d="M-180 1380 C420 1060 880 1480 1500 1280 C2220 1040 2770 1090 3350 1310 C3730 1450 4020 1290 4270 1080"
+          fill="none"
+          stroke="url(#mainRibbonRed)"
+        />
+        <path
+          className="main-ribbon__gold"
+          d="M-180 1380 C420 1060 880 1480 1500 1280 C2220 1040 2770 1090 3350 1310 C3730 1450 4020 1290 4270 1080"
+          fill="none"
+          stroke="url(#mainRibbonGold)"
+        />
+        <path
+          className="main-ribbon__fine"
+          d="M-160 1412 C420 1094 880 1512 1500 1312 C2220 1073 2770 1124 3350 1343 C3730 1482 4020 1322 4270 1112"
+          fill="none"
+          stroke="url(#mainRibbonGold)"
+        />
+        <path
+          className="main-ribbon__fine"
+          d="M300 1550 C920 1340 1220 1540 1740 1450 C2240 1365 2640 1390 3040 1510 C3380 1615 3760 1500 3970 1360"
+          fill="none"
+          stroke="url(#mainRibbonGold)"
+        />
+      </svg>
+
+      <svg
+        className="main-mountains"
+        viewBox="0 0 4096 2160"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="mainMountainFar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#9f3c2b" stopOpacity="0.42" />
+            <stop offset="1" stopColor="#290708" stopOpacity="0.78" />
+          </linearGradient>
+          <linearGradient id="mainMountainMid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#6d1a16" stopOpacity="0.72" />
+            <stop offset="1" stopColor="#190405" stopOpacity="0.96" />
+          </linearGradient>
+          <linearGradient id="mainMountainNear" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#350b0b" />
+            <stop offset="1" stopColor="#0b0202" />
+          </linearGradient>
+          <linearGradient id="mainMountainLine" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#e2aa63" stopOpacity="0.05" />
+            <stop offset="0.5" stopColor="#ffd691" stopOpacity="0.58" />
+            <stop offset="1" stopColor="#e2aa63" stopOpacity="0.05" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M-100 2160 L-100 1700 C180 1550 380 1560 610 1680 C860 1430 1090 1390 1300 1540 C1510 1630 1660 1510 1870 1440 C2080 1680 2270 1490 2500 1550 C2780 1280 3020 1280 3260 1500 C3460 1370 3700 1410 4200 1590 L4200 2160 Z"
+          fill="url(#mainMountainFar)"
+          opacity="0.72"
+        />
+        <path
+          d="M-100 2160 L-100 1840 C150 1740 330 1600 510 1720 C740 1800 900 1640 1150 1700 C1420 1790 1580 1740 1840 1680 C2070 1790 2240 1680 2470 1720 C2730 1600 2960 1610 3200 1720 C3450 1670 3710 1730 4200 1770 L4200 2160 Z"
+          fill="url(#mainMountainMid)"
+        />
+        <path
+          d="M-100 2160 L-100 1990 C330 1870 600 1930 900 1880 C1120 1830 1330 1900 1580 1900 C1800 1800 2000 1870 2240 1880 C2510 1800 2700 1880 2980 1890 C3280 1780 3530 1900 4200 1920 L4200 2160 Z"
+          fill="url(#mainMountainNear)"
+        />
+        <path
+          d="M-100 1700 C180 1550 380 1560 610 1680 C860 1430 1090 1390 1300 1540 C1510 1630 1660 1510 1870 1440 C2080 1680 2270 1490 2500 1550 C2780 1280 3020 1280 3260 1500 C3460 1370 3700 1410 4200 1590"
+          fill="none"
+          stroke="url(#mainMountainLine)"
+          strokeWidth="4"
+        />
+      </svg>
+
+      <div className="lantern-layer main-lantern-layer" aria-hidden="true">
+        {MAIN_LANTERNS.map((lantern) => (
+          <div
+            key={lantern.char}
+            className="lantern-slot"
+            style={{
+              left: lantern.x,
+              transform: `translateX(-50%) scale(${lantern.scale})`,
+            }}
+          >
+            <div className="lantern" style={{ animationDelay: `${lantern.delay}s` }}>
+              <span className="lantern__string" style={{ height: lantern.string }} />
+              <span className="lantern__cap lantern__cap--top" />
+              <span className="lantern__body">
+                <span className="lantern__char">{lantern.char}</span>
+              </span>
+              <span className="lantern__cap lantern__cap--bottom" />
+              <span className="lantern__tassel" />
+            </div>
+          </div>
+        ))}
+      </div>
+
       <CloudLine className="main-cloud main-cloud--left" />
       <CloudLine className="main-cloud main-cloud--right" />
-      <Firework className="main-fw main-fw--left" delay={0} />
-      <Firework className="main-fw main-fw--right" delay={-2.6} />
-      <Firework className="main-fw main-fw--small" delay={-1.4} />
-      <GoldDust seed={17} count={48} />
+
+      <div className="main-plaque" aria-hidden="true">
+        <span className="main-plaque__corner main-plaque__corner--tl" />
+        <span className="main-plaque__corner main-plaque__corner--tr" />
+        <span className="main-plaque__corner main-plaque__corner--bl" />
+        <span className="main-plaque__corner main-plaque__corner--br" />
+      </div>
 
       <div className="main-topline">
         <span className="main-topline__rule" />
@@ -101,6 +237,7 @@ function MainTemplate({ event, paused }: Omit<TemplateProps, 'item'>) {
       <span className="main-corner main-corner--tr" aria-hidden="true" />
       <span className="main-corner main-corner--bl" aria-hidden="true" />
       <span className="main-corner main-corner--br" aria-hidden="true" />
+      <GoldDust seed={23} count={34} />
       <GrainOverlay />
     </div>
   )
@@ -211,14 +348,16 @@ function StarTemplate({ item, event, paused }: TemplateProps) {
           <span className="program-chip program-chip--star">{category}</span>
           <span className="program-index">PROGRAM {number}</span>
         </div>
-        <h1 className="star-title gold-text" style={{ fontSize: titleSize }}>
+        <h1 className="star-title gold-text" style={titleTextStyle(item, titleSize)}>
           {item.title}
         </h1>
         <div className="star-rule" aria-hidden="true">
           <span />
         </div>
         {item.performer.trim() !== '' && (
-          <p className="star-performer">{item.performer}</p>
+          <p className="star-performer" style={performerTextStyle(item, 92)}>
+            {item.performer}
+          </p>
         )}
       </div>
 
@@ -425,7 +564,7 @@ function LanternTemplate({ item, event, paused }: TemplateProps) {
         </div>
         <h1
           className="lantern-title gold-text"
-          style={{ fontSize: titleSize }}
+          style={titleTextStyle(item, titleSize)}
         >
           {item.title}
         </h1>
@@ -435,7 +574,9 @@ function LanternTemplate({ item, event, paused }: TemplateProps) {
           <span />
         </div>
         {item.performer.trim() !== '' && (
-          <p className="lantern-performer">{item.performer}</p>
+          <p className="lantern-performer" style={performerTextStyle(item, 96)}>
+            {item.performer}
+          </p>
         )}
       </div>
 
@@ -569,7 +710,7 @@ function TeaTemplate({ item, event, paused }: TemplateProps) {
           {category}
         </div>
         <div className="tea-program-index">PROGRAM {number}</div>
-        <h1 className="tea-title gold-text" style={{ fontSize: titleSize }}>
+        <h1 className="tea-title gold-text" style={titleTextStyle(item, titleSize)}>
           {item.title}
         </h1>
         <div className="tea-ornament" aria-hidden="true">
@@ -578,7 +719,9 @@ function TeaTemplate({ item, event, paused }: TemplateProps) {
           <span />
         </div>
         {item.performer.trim() !== '' && (
-          <p className="tea-performer">{item.performer}</p>
+          <p className="tea-performer" style={performerTextStyle(item, 96)}>
+            {item.performer}
+          </p>
         )}
       </div>
 
@@ -756,7 +899,7 @@ function JoyTemplate({ item, event, paused }: TemplateProps) {
           <span className="joy-category-pill">{category}</span>
           <span className="joy-program-index">PROGRAM {number}</span>
         </div>
-        <h1 className="joy-title" style={{ fontSize: titleSize }}>
+        <h1 className="joy-title" style={titleTextStyle(item, titleSize)}>
           {item.title}
         </h1>
         <div className="joy-ornament" aria-hidden="true">
@@ -765,7 +908,9 @@ function JoyTemplate({ item, event, paused }: TemplateProps) {
           <span />
         </div>
         {item.performer.trim() !== '' && (
-          <p className="joy-performer">{item.performer}</p>
+          <p className="joy-performer" style={performerTextStyle(item, 100)}>
+            {item.performer}
+          </p>
         )}
       </div>
 
@@ -976,7 +1121,7 @@ function PaperTemplate({ item, event, paused }: TemplateProps) {
           <i>·</i>
           <span>{event.title}</span>
         </div>
-        <h1 className="paper-title" style={{ fontSize: titleSize }}>
+        <h1 className="paper-title" style={titleTextStyle(item, titleSize)}>
           {item.title}
         </h1>
         <div className="paper-divider" aria-hidden="true">
@@ -985,7 +1130,9 @@ function PaperTemplate({ item, event, paused }: TemplateProps) {
           <span />
         </div>
         {item.performer.trim() !== '' && (
-          <p className="paper-performer">{item.performer}</p>
+          <p className="paper-performer" style={performerTextStyle(item, 84)}>
+            {item.performer}
+          </p>
         )}
       </div>
 
@@ -1007,6 +1154,11 @@ const TEMPLATE_COMPONENTS: Record<
   tea: TeaTemplate,
   joy: JoyTemplate,
   paper: PaperTemplate,
+  daylily: DaylilyTemplate,
+  flag: FlagCeremonyTemplate,
+  monitor: (props) => <SpeechTemplate {...props} variant="monitor" />,
+  teacher: (props) => <SpeechTemplate {...props} variant="teacher" />,
+  ferrari: FerrariTemplate,
   oldboy: OldboyTemplate,
   fear: FearTemplate,
   matsuri: MatsuriTemplate,

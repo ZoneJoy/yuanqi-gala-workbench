@@ -3,8 +3,12 @@ import { Check, CircleAlert, LoaderCircle, X } from 'lucide-react'
 import {
   DEFAULT_EVENT,
   MAIN_VISUAL,
+  MAX_PROGRAMS,
   buildPrograms,
+  createBlankProgram,
   formatCueLabel,
+  nextProgramId,
+  renumberPrograms,
 } from './data'
 import type { CueItem, EventInfo } from './types'
 import { CueSidebar } from './components/CueSidebar'
@@ -13,6 +17,7 @@ import { Inspector } from './components/Inspector'
 import { PreviewPanel } from './components/PreviewPanel'
 import { StageOverlay } from './components/StageOverlay'
 import { TopBar } from './components/TopBar'
+import { MicrophoneMonitor } from './components/MicrophoneMonitor'
 import {
   AUTOSAVE_DELAY_MS,
   DEFAULT_SELECTED_ID,
@@ -24,6 +29,11 @@ import {
 import type { LoadStateResult, PersistedState, SaveStatus } from './persistence'
 import { EMPTY_AUDIENCE_STATUS, audienceDisplayText } from './audience'
 import type { AudiencePayload, AudienceStatus } from './audience'
+import type {
+  VideoProgressSample,
+  VideoProgressState,
+  VideoSeekCommand,
+} from './videoProgress'
 
 type ToastTone = 'success' | 'warning'
 interface ToastState {
@@ -47,11 +57,16 @@ function App() {
   const [blackout, setBlackout] = useState(false)
   const [paused, setPaused] = useState(false)
   const [cueNonce, setCueNonce] = useState(0)
+  const [videoProgress, setVideoProgress] = useState<VideoProgressState | null>(null)
+  const [videoSeek, setVideoSeek] = useState<VideoSeekCommand | null>(null)
+  const videoSeekTokenRef = useRef(0)
   const [stageOpen, setStageOpen] = useState(false)
+  const [layoutEditing, setLayoutEditing] = useState(false)
   const [audienceStatus, setAudienceStatus] = useState<AudienceStatus>(() => ({
     ...EMPTY_AUDIENCE_STATUS,
   }))
   const [helpOpen, setHelpOpen] = useState(false)
+  const [monitorOpen, setMonitorOpen] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
   const [ready, setReady] = useState(() => !hasPersistence)
   const [loadNotice, setLoadNotice] = useState<string | null>(null)
@@ -73,11 +88,49 @@ function App() {
   const saveRevisionRef = useRef(0)
   const audienceStatusRef = useRef<AudienceStatus>({ ...EMPTY_AUDIENCE_STATUS })
 
-  const allItems = useMemo(() => [MAIN_VISUAL, ...programs], [programs])
+  // Fixed ceremony cues sit outside the editable programme flow:
+  // 升旗 → 班长发言 → 主视觉 → 节目单 → 班主任总结发言.
+  const allItems = useMemo(() => {
+    const fixed = (id: string) => programs.find((program) => program.id === id)
+    const regular = programs.filter(
+      (program) => !['p91', 'p92', 'p93'].includes(program.id),
+    )
+    return [
+      ...(fixed('p91') ? [fixed('p91')!] : []),
+      ...(fixed('p92') ? [fixed('p92')!] : []),
+      MAIN_VISUAL,
+      ...regular,
+      ...(fixed('p93') ? [fixed('p93')!] : []),
+    ]
+  }, [programs])
   const selectedItem =
     allItems.find((item) => item.id === selectedId) ?? MAIN_VISUAL
   const liveItem = allItems.find((item) => item.id === liveId) ?? MAIN_VISUAL
   const selectedIsLive = selectedItem.id === liveItem.id
+  const liveVideoPlaying =
+    liveItem.source === 'external' &&
+    liveItem.mediaKind === 'video' &&
+    Boolean(liveItem.mediaUrl) &&
+    !paused &&
+    !blackout
+  const previewVideoFrozen = selectedIsLive || liveVideoPlaying
+  const activeVideoOwner: VideoProgressState['owner'] | null = selectedIsLive
+    ? stageOpen
+      ? 'stage'
+      : audienceStatus.open
+        ? 'audience'
+        : null
+    : previewVideoFrozen
+      ? null
+      : 'preview'
+  const activeVideoRestartKey = selectedIsLive ? cueNonce : 0
+  const activeVideoProgress =
+    videoProgress &&
+    videoProgress.owner === activeVideoOwner &&
+    videoProgress.itemId === selectedItem.id &&
+    videoProgress.restartKey === activeVideoRestartKey
+      ? videoProgress
+      : null
   const snapshot = useMemo(
     () => createPersistedState(event, programs, selectedId),
     [event, programs, selectedId],
@@ -160,6 +213,15 @@ function App() {
       if (typeof unsubscribe === 'function') unsubscribe()
     }
   }, [applyAudienceStatus])
+
+  // Progress reports from the real HDMI audience window (relayed by main).
+  // The single-screen StageOverlay and non-live workbench preview report
+  // directly through StageScene callbacks below.
+  useEffect(() => {
+    const audience = window.yuanqiDesktop?.audience
+    if (!audience || typeof audience.onVideoProgress !== 'function') return
+    return audience.onVideoProgress((state) => setVideoProgress(state))
+  }, [])
 
   // Publish only what the audience window needs. The real HDMI window is a
   // separate BrowserWindow; it receives this tiny snapshot through main.
@@ -458,6 +520,81 @@ function App() {
     setEvent((current) => ({ ...current, ...patch }))
   }, [])
 
+  const addProgram = useCallback(() => {
+    if (programs.length >= MAX_PROGRAMS) {
+      showToast(`节目单最多支持 ${MAX_PROGRAMS} 个节目`, 'warning')
+      return
+    }
+    const id = nextProgramId(programs)
+    const nextNumber = programs.length + 1
+    setPrograms([...renumberPrograms(programs), createBlankProgram(id, nextNumber)])
+    setSelectedId(id)
+    showToast(`已添加节目 ${String(nextNumber).padStart(2, '0')} · 新节目，可在右侧改名称和模板`)
+  }, [programs, showToast])
+
+  const insertProgramAfter = useCallback(
+    (afterId: string) => {
+      if (programs.length >= MAX_PROGRAMS) {
+        showToast(`节目单最多支持 ${MAX_PROGRAMS} 个节目`, 'warning')
+        return
+      }
+      const index = programs.findIndex((program) => program.id === afterId)
+      if (index < 0) return
+      const id = nextProgramId(programs)
+      const inserted = [
+        ...programs.slice(0, index + 1),
+        createBlankProgram(id, index + 2),
+        ...programs.slice(index + 1),
+      ]
+      setPrograms(renumberPrograms(inserted))
+      setSelectedId(id)
+      showToast(`已在第 ${String(index + 1).padStart(2, '0')} 个节目后插入新节目，现为第 ${String(index + 2).padStart(2, '0')} 个`)
+    },
+    [programs, showToast],
+  )
+
+  const moveProgram = useCallback(
+    (id: string, direction: -1 | 1) => {
+      const from = programs.findIndex((program) => program.id === id)
+      const to = from + direction
+      if (from < 0 || to < 0 || to >= programs.length) return
+      const reordered = [...programs]
+      const [moved] = reordered.splice(from, 1)
+      reordered.splice(to, 0, moved)
+      setPrograms(renumberPrograms(reordered))
+      showToast(`已${direction < 0 ? '上移' : '下移'}《${moved.title || '未命名节目'}》到第 ${String(to + 1).padStart(2, '0')} 位`)
+    },
+    [programs, showToast],
+  )
+
+  const deleteProgram = useCallback(
+    (id: string) => {
+      const index = programs.findIndex((program) => program.id === id)
+      if (index < 0) return
+      const target = programs[index]
+      if (target.mediaUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(target.mediaUrl)
+      }
+      const remaining = renumberPrograms(
+        programs.filter((program) => program.id !== id),
+      )
+      setPrograms(remaining)
+      if (selectedId === id) {
+        setSelectedId(
+          remaining[Math.min(index, remaining.length - 1)]?.id ?? 'main',
+        )
+      }
+      if (liveId === id) {
+        setLiveId('main')
+        setPaused(false)
+        setBlackout(false)
+        setCueNonce((value) => value + 1)
+      }
+      showToast(`已删除节目《${target.title || '未命名节目'}》，后面的节目已重新编号`)
+    },
+    [programs, selectedId, liveId, showToast],
+  )
+
   const selectItem = useCallback((id: string) => {
     setSelectedId(id)
   }, [])
@@ -537,6 +674,65 @@ function App() {
     setBlackout(next)
     showToast(next ? '观众屏已黑屏' : '观众屏已恢复画面')
   }, [blackout, showToast])
+
+  const seekVideo = useCallback(
+    (time: number) => {
+      if (!activeVideoOwner) return
+      const duration = activeVideoProgress?.duration ?? 0
+      const target = Math.max(0, duration > 0 ? Math.min(time, duration) : time)
+      videoSeekTokenRef.current += 1
+      const command: VideoSeekCommand = {
+        token: videoSeekTokenRef.current,
+        itemId: selectedItem.id,
+        restartKey: activeVideoRestartKey,
+        time: target,
+      }
+      setVideoSeek(command)
+      if (activeVideoOwner === 'audience') {
+        window.yuanqiDesktop?.audience.sendVideoCommand(command)
+      }
+      setVideoProgress((previous) =>
+        previous &&
+        previous.owner === activeVideoOwner &&
+        previous.itemId === selectedItem.id &&
+        previous.restartKey === activeVideoRestartKey
+          ? { ...previous, currentTime: target, updatedAt: Date.now() }
+          : previous,
+      )
+    },
+    [
+      activeVideoOwner,
+      activeVideoProgress?.duration,
+      activeVideoRestartKey,
+      selectedItem.id,
+    ],
+  )
+
+  const reportPreviewProgress = useCallback(
+    (sample: VideoProgressSample) => {
+      setVideoProgress({
+        ...sample,
+        owner: 'preview',
+        itemId: selectedItem.id,
+        restartKey: 0,
+        updatedAt: Date.now(),
+      })
+    },
+    [selectedItem.id],
+  )
+
+  const reportStageProgress = useCallback(
+    (sample: VideoProgressSample) => {
+      setVideoProgress({
+        ...sample,
+        owner: 'stage',
+        itemId: liveItem.id,
+        restartKey: cueNonce,
+        updatedAt: Date.now(),
+      })
+    },
+    [liveItem.id, cueNonce],
+  )
 
   const closeStage = useCallback(() => {
     setStageOpen(false)
@@ -815,6 +1011,7 @@ function App() {
         audienceStatus={audienceStatus}
         saveStatus={saveStatus}
         onOpenHelp={() => setHelpOpen(true)}
+        onOpenMonitor={() => setMonitorOpen(true)}
         onOpenStage={openStage}
         onRetrySave={retrySave}
       />
@@ -841,6 +1038,7 @@ function App() {
           selectedId={selectedId}
           liveId={liveId}
           onSelect={selectItem}
+          onAddProgram={addProgram}
         />
 
         <PreviewPanel
@@ -857,6 +1055,13 @@ function App() {
           onToggleBlackout={toggleBlackout}
           onCueMain={() => cueItem('main')}
           onMediaError={(message) => reportMediaError(selectedItem.id, message)}
+          videoProgress={activeVideoProgress}
+          seekCommand={videoSeek}
+          onSeekVideo={seekVideo}
+          onVideoProgress={reportPreviewProgress}
+          onUpdateProgram={updateProgram}
+          layoutEditing={layoutEditing}
+          onToggleLayoutEditing={() => setLayoutEditing((value) => !value)}
         />
 
         <Inspector
@@ -872,6 +1077,9 @@ function App() {
             void openNetease()
           }}
           onClearMedia={clearMedia}
+          onDeleteProgram={deleteProgram}
+          onMoveProgram={moveProgram}
+          onInsertProgramAfter={insertProgramAfter}
         />
       </div>
 
@@ -894,6 +1102,7 @@ function App() {
       )}
 
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+      {monitorOpen && <MicrophoneMonitor onClose={() => setMonitorOpen(false)} />}
 
       {stageOpen && (
         <StageOverlay
@@ -905,8 +1114,10 @@ function App() {
           onClose={closeStage}
           onTogglePause={togglePaused}
           onToggleBlackout={toggleBlackout}
-          onMediaError={(message) => reportMediaError(liveItem.id, message)}
-        />
+onMediaError={(message) => reportMediaError(liveItem.id, message)}
+seekCommand={videoSeek}
+onVideoProgress={reportStageProgress}
+/>
       )}
     </div>
   )

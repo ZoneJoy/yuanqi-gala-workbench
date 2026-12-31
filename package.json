@@ -14,13 +14,16 @@
     "test:list": "node scripts/test-program-list.mjs",
     "test:themes": "node scripts/test-song-themes.mjs",
     "test:typography": "node scripts/test-typography.mjs",
+    "test:title": "node scripts/test-title-controls.mjs",
+    "test:programs": "node scripts/test-program-add-delete.mjs",
+    "test:order": "node scripts/test-program-order.mjs",
     "test:persistence": "node scripts/test-persistence.mjs",
     "test:dual": "node scripts/test-dual-screen.mjs",
     "test:music": "node scripts/test-music-watermark.mjs",
     "test:workbench": "node scripts/test-workbench.mjs",
     "test:fallback": "node scripts/test-browser-fallback.mjs",
     "test:packaged": "node scripts/test-packaged.mjs",
-    "test": "npm run test:store && npm run test:list && npm run test:themes && npm run test:typography && npm run test:persistence && npm run test:dual && npm run test:music && npm run test:workbench && npm run test:fallback"
+    "test": "npm run test:store && npm run test:list && npm run test:themes && npm run test:typography && npm run test:title && npm run test:programs && npm run test:order && npm run test:persistence && npm run test:dual && npm run test:music && npm run test:workbench && npm run test:fallback"
   },
   "keywords": [],
   "author": "",

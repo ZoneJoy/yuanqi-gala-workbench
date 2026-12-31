@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Keyboard, Pause, Play, Square, X } from 'lucide-react'
 import { formatCueLabel } from '../data'
 import type { CueItem, EventInfo } from '../types'
+import type { VideoProgressSample, VideoSeekCommand } from '../videoProgress'
 import { StageScene } from './StageScene'
 
 interface StageOverlayProps {
@@ -14,6 +15,8 @@ interface StageOverlayProps {
   onTogglePause: () => void
   onToggleBlackout: () => void
   onMediaError?: (message: string) => void
+  seekCommand?: VideoSeekCommand | null
+  onVideoProgress?: (sample: VideoProgressSample) => void
 }
 
 export function StageOverlay({
@@ -26,6 +29,8 @@ export function StageOverlay({
   onTogglePause,
   onToggleBlackout,
   onMediaError,
+  seekCommand,
+  onVideoProgress,
 }: StageOverlayProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
   const hideTimerRef = useRef<number | null>(null)
@@ -78,6 +83,8 @@ export function StageOverlay({
         blackout={blackout}
         restartKey={cueNonce}
         onMediaError={onMediaError}
+        seekCommand={seekCommand}
+        onVideoProgress={onVideoProgress}
       />
 
       <div

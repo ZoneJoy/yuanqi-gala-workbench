@@ -1,7 +1,9 @@
 import type { Category, CueItem, EventInfo, ProgramTheme, ThemeId } from './types'
+import { DEFAULT_PERFORMER_STYLE, DEFAULT_TITLE_STYLE } from './titleStyle'
 
 export const DESIGN_WIDTH = 4096
 export const DESIGN_HEIGHT = 2160
+export const MAX_PROGRAMS = 99
 
 export const DEFAULT_EVENT: EventInfo = {
   title: '示例班2027元旦晚会',
@@ -22,6 +24,7 @@ export const CATEGORY_META: Record<
   },
   skit: { label: '小品', en: 'SKIT', shortEn: 'SKIT', defaultTheme: 'joy' },
   dance: { label: '舞蹈', en: 'DANCE', shortEn: 'DANCE', defaultTheme: 'joy' },
+  ceremony: { label: '环节', en: 'CEREMONY', shortEn: 'CEREMONY', defaultTheme: 'paper' },
 }
 
 export interface ThemeMeta {
@@ -69,6 +72,46 @@ export const PROGRAM_THEMES: ThemeMeta[] = [
     caption: '朱红剪纸 · 米色宣纸',
     recommendedFor: [],
     swatch: 'linear-gradient(135deg, #f3e2c7 0%, #d8b785 45%, #a31d1d 100%)',
+  },
+  {
+    id: 'daylily',
+    name: '萱草双龙',
+    caption: '金橙萱草 · 双龙绕月',
+    recommendedFor: [],
+    dedicatedTo: 1,
+    swatch: 'linear-gradient(135deg, #061f22 0%, #1f6a5b 48%, #f3a240 100%)',
+  },
+  {
+    id: 'flag',
+    name: '五星红旗',
+    caption: '庄重肃穆 · 国旗飘扬',
+    recommendedFor: [],
+    dedicatedTo: 91,
+    swatch: 'linear-gradient(135deg, #3b080a 0%, #a3191c 50%, #f5d176 100%)',
+  },
+  {
+    id: 'monitor',
+    name: '班长发言',
+    caption: '红金卷轴 · 青春寄语',
+    recommendedFor: [],
+    dedicatedTo: 92,
+    swatch: 'linear-gradient(135deg, #4a0d12 0%, #b73732 55%, #ffd88e 100%)',
+  },
+  {
+    id: 'teacher',
+    name: '班主任总结',
+    caption: '丹桂鎏金 · 寄语新程',
+    recommendedFor: [],
+    dedicatedTo: 93,
+    swatch: 'linear-gradient(135deg, #391012 0%, #8e3b2c 55%, #f5cb81 100%)',
+  },
+  {
+    id: 'ferrari',
+    name: '赤焰跃马',
+    caption: '红色跃马 · 极速赛道',
+    recommendedFor: [],
+    dedicatedTo: 26,
+    swatch: 'linear-gradient(135deg, #0a0a0d 0%, #b5121b 52%, #ffd88c 100%)',
   },
   {
     id: 'oldboy',
@@ -151,6 +194,11 @@ export const THEME_NAME: Record<ThemeId, string> = {
   tea: '茶馆雅韵',
   joy: '欢乐剧场',
   paper: '剪纸迎春',
+  daylily: '萱草双龙',
+  flag: '五星红旗 · 升国旗仪式',
+  monitor: '班长发言',
+  teacher: '班主任总结发言',
+  ferrari: '赤焰跃马',
   oldboy: '蝉鸣教室',
   fear: '暗夜回响',
   matsuri: '祭典夜',
@@ -170,7 +218,7 @@ type ProgramSeed = {
   externalDemo?: number
 }
 
-// 示例班2027元旦晚会节目单（据手写修订稿录入）。
+// 示例班2027元旦晚会节目单（虚构演示数据）（据手写修订稿录入）。
 // 默认画面来源全部为实时模板：歌曲交替用星河 / 灯火，相声用茶馆，
 // 小品和舞蹈用欢乐剧场。后续可在右侧逐项改成现成背景或无背景。
 const PROGRAM_SEEDS: ProgramSeed[] = [
@@ -178,7 +226,7 @@ const PROGRAM_SEEDS: ProgramSeed[] = [
     title: '萱草花',
     category: 'song',
     performer: '林小满',
-    theme: 'lantern',
+    theme: 'daylily',
   },
   {
     title: '老男孩',
@@ -325,10 +373,13 @@ export const MAIN_VISUAL: CueItem = {
   mediaMissing: false,
   musicTitle: '',
   musicArtist: '',
+  ...DEFAULT_TITLE_STYLE,
+  ...DEFAULT_PERFORMER_STYLE,
+  layerStyles: {},
 }
 
 export function buildPrograms(): CueItem[] {
-  return PROGRAM_SEEDS.map((seed, index) => ({
+  const normal: CueItem[] = PROGRAM_SEEDS.map((seed, index) => ({
     id: `p${String(index + 1).padStart(2, '0')}`,
     kind: 'program' as const,
     number: index + 1,
@@ -345,7 +396,67 @@ export function buildPrograms(): CueItem[] {
     mediaMissing: false,
     musicTitle: '',
     musicArtist: '',
+    ...DEFAULT_TITLE_STYLE,
+    ...DEFAULT_PERFORMER_STYLE,
+    layerStyles: {},
   }))
+  const special = (id: string, title: string, theme: ProgramTheme): CueItem => ({
+    ...createBlankProgram(id, 1),
+    title,
+    category: 'ceremony',
+    performer: '',
+    theme,
+  })
+  return renumberPrograms([
+    special('p91', '升国旗仪式', 'flag'),
+    special('p92', '班长发言', 'monitor'),
+    ...normal,
+    special('p93', '班主任总结发言', 'teacher'),
+  ])
+}
+
+/** Display numbers always follow the current order after add / delete. */
+export function renumberPrograms(programs: CueItem[]): CueItem[] {
+  return programs.map((program, index) => ({
+    ...program,
+    number: index + 1,
+  }))
+}
+
+/** New programmes get a fresh stable id; existing ids never shift. */
+export function nextProgramId(programs: CueItem[]): string {
+  let highest = 0
+  for (const program of programs) {
+    // p90–p99 are reserved for fixed ceremony cues; new programmes use p01–p89.
+    if (Number(program.id.slice(1)) >= 90) continue
+    const match = /^p(\d+)$/.exec(program.id)
+    if (match) highest = Math.max(highest, Number(match[1]))
+  }
+  return `p${String(highest + 1).padStart(2, '0')}`
+}
+
+export function createBlankProgram(id: string, number: number): CueItem {
+  return {
+    id,
+    kind: 'program',
+    number,
+    title: '新节目',
+    category: 'song',
+    performer: '',
+    theme: 'star',
+    source: 'template',
+    externalDemo: null,
+    mediaPath: null,
+    mediaUrl: null,
+    mediaName: null,
+    mediaKind: null,
+    mediaMissing: false,
+    musicTitle: '',
+    musicArtist: '',
+    ...DEFAULT_TITLE_STYLE,
+    ...DEFAULT_PERFORMER_STYLE,
+    layerStyles: {},
+  }
 }
 
 export function isProgram(item: CueItem): item is CueItem {

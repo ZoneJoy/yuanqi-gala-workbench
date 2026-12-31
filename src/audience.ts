@@ -1,4 +1,9 @@
 import type { CueItem, EventInfo } from './types'
+import type {
+  AudienceVideoProgress,
+  VideoProgressState,
+  VideoSeekCommand,
+} from './videoProgress'
 
 /**
  * The main window publishes this tiny "what is on air" document. The separate
@@ -36,6 +41,10 @@ export interface YuanqiAudienceApi {
   getState: () => Promise<AudiencePayload | null>
   onState: (callback: (payload: AudiencePayload) => void) => () => void
   onStatus: (callback: (status: AudienceStatus) => void) => () => void
+  reportVideoProgress: (progress: AudienceVideoProgress) => void
+  onVideoProgress: (callback: (state: VideoProgressState) => void) => () => void
+  sendVideoCommand: (command: VideoSeekCommand) => void
+  onVideoCommand: (callback: (command: VideoSeekCommand) => void) => () => void
 }
 
 export const EMPTY_AUDIENCE_STATUS: AudienceStatus = {

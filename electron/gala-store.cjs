@@ -17,13 +17,18 @@ const BACKUP_FILE = 'gala-state.backup.json'
 const STATE_TMP_FILE = 'gala-state.json.tmp'
 const BACKUP_TMP_FILE = 'gala-state.backup.json.tmp'
 
-const CATEGORIES = new Set(['song', 'crosstalk', 'skit', 'dance'])
+const CATEGORIES = new Set(['song', 'crosstalk', 'skit', 'dance', 'ceremony'])
 const PROGRAM_THEMES = new Set([
   'star',
   'lantern',
   'tea',
   'joy',
   'paper',
+  'daylily',
+  'flag',
+  'monitor',
+  'teacher',
+  'ferrari',
   'oldboy',
   'fear',
   'matsuri',
@@ -36,6 +41,14 @@ const PROGRAM_THEMES = new Set([
 ])
 const SOURCES = new Set(['template', 'external', 'none'])
 const MEDIA_KINDS = new Set(['video', 'image'])
+const TITLE_FONTS = new Set(['auto', 'serif', 'kai', 'sans'])
+const TITLE_SCALE_MIN = 70
+const TITLE_SCALE_MAX = 130
+const TITLE_OFFSET_MIN = -1200
+const TITLE_OFFSET_MAX = 1200
+const EXTRA_LAYER_IDS = ['topbar', 'kicker', 'footer', 'watermark']
+const EXTRA_LAYER_SCALE_MIN = 50
+const EXTRA_LAYER_SCALE_MAX = 160
 const PROGRAM_IDS = Array.from(
   { length: 22 },
   (_, index) => `p${String(index + 1).padStart(2, '0')}`,
@@ -44,6 +57,8 @@ const PROGRAM_IDS = Array.from(
 // Loading one of those is valid; the renderer merges the two new defaults.
 const LEGACY_PROGRAM_IDS = PROGRAM_IDS.slice(0, 20)
 const PROGRAM_ID_SET = new Set(PROGRAM_IDS)
+const MAX_PROGRAMS = 99
+const DYNAMIC_PROGRAM_ID = /^p\d{2,4}$/
 
 const LIMITS = {
   eventTitle: 26,
@@ -75,6 +90,19 @@ function isExternalDemo(value) {
     value === null ||
     (Number.isInteger(value) && value >= 0 && value <= 2)
   )
+}
+
+function titleNumberOr(value, fallback, min, max) {
+  if (value === undefined || value === null) return fallback
+  if (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= min &&
+    value <= max
+  ) {
+    return value
+  }
+  return null
 }
 
 function sanitizeMedia(value) {
@@ -115,15 +143,26 @@ function sanitizePersistedState(value) {
     return null
   }
 
+  const isVariableList = value.programListVersion === 2
   if (
-    !Array.isArray(value.programs) ||
-    (value.programs.length !== PROGRAM_IDS.length &&
-      value.programs.length !== LEGACY_PROGRAM_IDS.length)
+    value.programListVersion !== undefined &&
+    value.programListVersion !== null &&
+    value.programListVersion !== 2
   ) {
     return null
   }
-  const expectedProgramIds =
-    value.programs.length === LEGACY_PROGRAM_IDS.length
+  if (!Array.isArray(value.programs)) return null
+  if (isVariableList) {
+    if (value.programs.length > MAX_PROGRAMS) return null
+  } else if (
+    value.programs.length !== PROGRAM_IDS.length &&
+    value.programs.length !== LEGACY_PROGRAM_IDS.length
+  ) {
+    return null
+  }
+  const expectedProgramIds = isVariableList
+    ? null
+    : value.programs.length === LEGACY_PROGRAM_IDS.length
       ? LEGACY_PROGRAM_IDS
       : PROGRAM_IDS
 
@@ -132,7 +171,12 @@ function sanitizePersistedState(value) {
 
   for (const raw of value.programs) {
     if (!isPlainObject(raw)) return null
-    if (typeof raw.id !== 'string' || !PROGRAM_ID_SET.has(raw.id)) return null
+    if (typeof raw.id !== 'string') return null
+    if (isVariableList) {
+      if (!DYNAMIC_PROGRAM_ID.test(raw.id)) return null
+    } else if (!PROGRAM_ID_SET.has(raw.id)) {
+      return null
+    }
     if (seen.has(raw.id)) return null
     seen.add(raw.id)
 
@@ -159,6 +203,83 @@ function sanitizePersistedState(value) {
     ) {
       return null
     }
+    const titleFont =
+      raw.titleFont === undefined || raw.titleFont === null ? 'auto' : raw.titleFont
+    if (!TITLE_FONTS.has(titleFont)) return null
+    const titleScale = titleNumberOr(
+      raw.titleScale,
+      100,
+      TITLE_SCALE_MIN,
+      TITLE_SCALE_MAX,
+    )
+    const titleOffsetX = titleNumberOr(
+      raw.titleOffsetX,
+      0,
+      TITLE_OFFSET_MIN,
+      TITLE_OFFSET_MAX,
+    )
+    const titleOffsetY = titleNumberOr(
+      raw.titleOffsetY,
+      0,
+      TITLE_OFFSET_MIN,
+      TITLE_OFFSET_MAX,
+    )
+    if (
+      titleScale === null ||
+      titleOffsetX === null ||
+      titleOffsetY === null
+    ) {
+      return null
+    }
+    const performerFont =
+      raw.performerFont === undefined || raw.performerFont === null
+        ? 'auto'
+        : raw.performerFont
+    if (!TITLE_FONTS.has(performerFont)) return null
+    const performerScale = titleNumberOr(
+      raw.performerScale,
+      100,
+      TITLE_SCALE_MIN,
+      TITLE_SCALE_MAX,
+    )
+    const performerOffsetX = titleNumberOr(
+      raw.performerOffsetX,
+      0,
+      TITLE_OFFSET_MIN,
+      TITLE_OFFSET_MAX,
+    )
+    const performerOffsetY = titleNumberOr(
+      raw.performerOffsetY,
+      0,
+      TITLE_OFFSET_MIN,
+      TITLE_OFFSET_MAX,
+    )
+    if (
+      performerScale === null ||
+      performerOffsetX === null ||
+      performerOffsetY === null
+    ) {
+      return null
+    }
+    const layerStyles = {}
+    if (raw.layerStyles !== undefined && raw.layerStyles !== null) {
+      if (!isPlainObject(raw.layerStyles)) return null
+      for (const key of Object.keys(raw.layerStyles)) {
+        if (!EXTRA_LAYER_IDS.includes(key)) return null
+      }
+      for (const role of EXTRA_LAYER_IDS) {
+        const rawLayer = raw.layerStyles[role]
+        if (rawLayer === undefined || rawLayer === null) continue
+        if (!isPlainObject(rawLayer)) return null
+        const font = rawLayer.font === undefined || rawLayer.font === null ? 'auto' : rawLayer.font
+        if (!TITLE_FONTS.has(font)) return null
+        const scale = titleNumberOr(rawLayer.scale, 100, EXTRA_LAYER_SCALE_MIN, EXTRA_LAYER_SCALE_MAX)
+        const offsetX = titleNumberOr(rawLayer.offsetX, 0, TITLE_OFFSET_MIN, TITLE_OFFSET_MAX)
+        const offsetY = titleNumberOr(rawLayer.offsetY, 0, TITLE_OFFSET_MIN, TITLE_OFFSET_MAX)
+        if (scale === null || offsetX === null || offsetY === null) return null
+        layerStyles[role] = { font, scale, offsetX, offsetY }
+      }
+    }
 
     programs.push({
       id: raw.id,
@@ -171,11 +292,22 @@ function sanitizePersistedState(value) {
       media: media.value,
       musicTitle,
       musicArtist,
+      titleFont,
+      titleScale,
+      titleOffsetX,
+      titleOffsetY,
+      performerFont,
+      performerScale,
+      performerOffsetX,
+      performerOffsetY,
+      layerStyles,
     })
   }
 
-  if (seen.size !== expectedProgramIds.length) return null
-  if (!expectedProgramIds.every((id) => seen.has(id))) return null
+  if (expectedProgramIds) {
+    if (seen.size !== expectedProgramIds.length) return null
+    if (!expectedProgramIds.every((id) => seen.has(id))) return null
+  }
   if (
     typeof value.selectedId !== 'string' ||
     (value.selectedId !== 'main' && !seen.has(value.selectedId))
@@ -191,6 +323,7 @@ function sanitizePersistedState(value) {
 
   return {
     schemaVersion: SCHEMA_VERSION,
+    ...(isVariableList ? { programListVersion: 2 } : {}),
     savedAt,
     event: {
       title: rawEvent.title,
@@ -374,6 +507,7 @@ function createGalaStore({ userDataDir, now = () => new Date() }) {
     const savedAt = now().toISOString()
     const document = {
       schemaVersion: SCHEMA_VERSION,
+      ...(state.programListVersion === 2 ? { programListVersion: 2 } : {}),
       savedAt,
       event: state.event,
       programs: state.programs,

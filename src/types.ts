@@ -1,4 +1,4 @@
-export type Category = 'song' | 'crosstalk' | 'skit' | 'dance'
+export type Category = 'song' | 'crosstalk' | 'skit' | 'dance' | 'ceremony'
 
 export type ProgramTheme =
   | 'star'
@@ -6,6 +6,11 @@ export type ProgramTheme =
   | 'tea'
   | 'joy'
   | 'paper'
+  | 'daylily'
+  | 'flag'
+  | 'monitor'
+  | 'teacher'
+  | 'ferrari'
   | 'oldboy'
   | 'fear'
   | 'matsuri'
@@ -19,6 +24,17 @@ export type ProgramTheme =
 export type ThemeId = ProgramTheme | 'main'
 
 export type BackgroundSource = 'template' | 'external' | 'none'
+
+export type TitleFont = 'auto' | 'serif' | 'kai' | 'sans'
+
+export type ExtraLayerId = 'topbar' | 'kicker' | 'footer' | 'watermark'
+
+export interface ExtraLayerStyle {
+  font: TitleFont
+  scale: number
+  offsetX: number
+  offsetY: number
+}
 
 export interface CueItem {
   id: string
@@ -41,6 +57,20 @@ export interface CueItem {
   /** Workbench-only reminder for the external NetEase Cloud Music workflow. */
   musicTitle: string
   musicArtist: string
+  /** Per-programme title typography (template source only). */
+  titleFont: TitleFont
+  /** Percentage of the template's fitted title size, 70–130. */
+  titleScale: number
+  /** Visual-only nudge from the template's designed title position. */
+  titleOffsetX: number
+  titleOffsetY: number
+  /** Independent typography for the performer credit line. */
+  performerFont: TitleFont
+  performerScale: number
+  performerOffsetX: number
+  performerOffsetY: number
+  /** Per-programme free layout for the remaining text layers. */
+  layerStyles: Partial<Record<ExtraLayerId, ExtraLayerStyle>>
 }
 
 export interface EventInfo {

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+﻿import { useEffect, useRef } from 'react'
 import {
   Check,
   Film,
@@ -154,7 +154,7 @@ export function HelpModal({ onClose }: HelpModalProps) {
               </span>
             </div>
             <ul>
-              <li>22 个歌曲 / 相声 / 小品 / 舞蹈节目，5 套通用模板 + 9 套歌曲专属模板 + 1 套主视觉</li>
+              <li>22 个歌曲 / 相声 / 小品 / 舞蹈节目，5 套通用模板 + 10 套歌曲专属模板 + 1 套主视觉</li>
               <li>HDMI 扩展屏自动输出，单屏时可用全屏模拟</li>
               <li>模板 / 现成视频 / 无背景三选，桌面版自动保存</li>
               <li>先预览再上屏、黑屏、暂停、循环与快捷键</li>

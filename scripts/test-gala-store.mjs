@@ -93,6 +93,86 @@ function sortedJsonFiles(dir) {
   const legacyState = { ...makeState(), programs: makeState().programs.slice(0, 20) }
   const acceptedLegacy = sanitizePersistedState(legacyState)
   assert.equal(acceptedLegacy.programs.length, 20)
+  // Saves made before title typography existed get safe defaults.
+  assert.equal(acceptedLegacy.programs[0].titleFont, 'auto')
+  assert.equal(acceptedLegacy.programs[0].titleScale, 100)
+  assert.equal(acceptedLegacy.programs[0].titleOffsetX, 0)
+  assert.equal(acceptedLegacy.programs[0].titleOffsetY, 0)
+  assert.equal(acceptedLegacy.programs[0].performerFont, 'auto')
+  assert.equal(acceptedLegacy.programs[0].performerScale, 100)
+  assert.equal(acceptedLegacy.programs[0].performerOffsetX, 0)
+  assert.equal(acceptedLegacy.programs[0].performerOffsetY, 0)
+  // Valid per-programme typography round-trips; malformed values reject the save.
+  const styled = makeState('自定义标题')
+  Object.assign(styled.programs[0], {
+    titleFont: 'sans',
+    titleScale: 120,
+    titleOffsetX: 140,
+    titleOffsetY: -90,
+    performerFont: 'serif',
+    performerScale: 112,
+    performerOffsetX: -45,
+    performerOffsetY: 30,
+    layerStyles: {
+      topbar: { font: 'kai', scale: 130, offsetX: 420, offsetY: -260 },
+      watermark: { font: 'auto', scale: 80, offsetX: -700, offsetY: 1150 },
+    },
+  })
+  const acceptedStyled = sanitizePersistedState(styled)
+  assert.equal(acceptedStyled.programs[0].titleFont, 'sans')
+  assert.equal(acceptedStyled.programs[0].titleScale, 120)
+  assert.equal(acceptedStyled.programs[0].titleOffsetX, 140)
+  assert.equal(acceptedStyled.programs[0].titleOffsetY, -90)
+  assert.equal(acceptedStyled.programs[0].performerFont, 'serif')
+  assert.equal(acceptedStyled.programs[0].performerScale, 112)
+  assert.equal(acceptedStyled.programs[0].performerOffsetX, -45)
+  assert.equal(acceptedStyled.programs[0].performerOffsetY, 30)
+  assert.equal(acceptedStyled.programs[0].layerStyles.topbar.font, 'kai')
+  assert.equal(acceptedStyled.programs[0].layerStyles.topbar.offsetX, 420)
+  assert.equal(acceptedStyled.programs[0].layerStyles.watermark.offsetY, 1150)
+  for (const [field, badValue] of [
+    ['titleFont', 'comic-sans'],
+    ['titleScale', 131],
+    ['titleScale', '120'],
+    ['titleOffsetX', -1201],
+    ['titleOffsetY', 1201],
+    ['performerFont', 'fancy'],
+    ['performerScale', 69],
+    ['performerOffsetX', -1201],
+    ['performerOffsetY', '10'],
+  ]) {
+    const badTitle = makeState('坏标题样式')
+    badTitle.programs[0][field] = badValue
+    assert.equal(sanitizePersistedState(badTitle), null, `${field}=${String(badValue)}`)
+  }
+  const badLayer = makeState('坏文字层样式')
+  badLayer.programs[0].layerStyles = { topbar: { font: 'sans', scale: 161, offsetX: 0, offsetY: 0 } }
+  assert.equal(sanitizePersistedState(badLayer), null)
+  const unknownLayer = makeState('未知文字层')
+  unknownLayer.programs[0].layerStyles = { sidebar: { font: 'sans', scale: 100, offsetX: 0, offsetY: 0 } }
+  assert.equal(sanitizePersistedState(unknownLayer), null)
+
+  // v2 programme lists may grow/shrink: deleting p05 and appending a new p23.
+  const dynamic = makeState('动态节目单')
+  dynamic.programListVersion = 2
+  dynamic.programs = dynamic.programs.filter((p) => p.id !== 'p05')
+  dynamic.programs.push({ ...dynamic.programs[0], id: 'p23', title: '新节目', performer: '', theme: 'star' })
+  dynamic.selectedId = 'p23'
+  const acceptedDynamic = sanitizePersistedState(dynamic)
+  assert.equal(acceptedDynamic.programListVersion, 2)
+  assert.equal(acceptedDynamic.programs.length, 22)
+  assert.equal(acceptedDynamic.programs.some((p) => p.id === 'p05'), false)
+  assert.equal(acceptedDynamic.programs.at(-1).id, 'p23')
+  assert.equal(acceptedDynamic.selectedId, 'p23')
+  // Empty programme list is valid only in v2, with the main visual selected.
+  const emptyDynamic = { ...makeState('空节目单'), programListVersion: 2, programs: [], selectedId: 'main' }
+  assert.equal(sanitizePersistedState(emptyDynamic).programs.length, 0)
+  assert.equal(sanitizePersistedState({ ...emptyDynamic, selectedId: 'p01' }), null)
+  // Duplicate ids and invalid ids are still rejected.
+  const duplicateDynamic = { ...dynamic, programs: [...dynamic.programs.slice(0, 2), { ...dynamic.programs[0] }] }
+  assert.equal(sanitizePersistedState(duplicateDynamic), null)
+  const badDynamic = { ...dynamic, programs: dynamic.programs.map((p, i) => (i === 0 ? { ...p, id: 'cue-x' } : p)) }
+  assert.equal(sanitizePersistedState(badDynamic), null)
 }
 
 // 4. Corrupt primary recovers from the previous good backup; the bad file is quarantined.

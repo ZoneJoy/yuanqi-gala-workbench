@@ -1,0 +1,294 @@
+.monitor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(4, 2, 2, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.monitor-live-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgba(235, 190, 123, 0.26);
+  border-radius: 8px;
+  background: rgba(235, 190, 123, 0.07);
+  color: #e8d0aa;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.monitor-live-button:hover {
+  border-color: rgba(243, 200, 132, 0.5);
+  background: rgba(235, 190, 123, 0.14);
+  color: #ffe4b3;
+}
+
+.monitor-live-button.is-on {
+  border-color: rgba(109, 201, 158, 0.45);
+  background: rgba(71, 156, 118, 0.18);
+  color: #b7ebcb;
+}
+
+.monitor-live-button.is-waiting {
+  border-color: rgba(235, 179, 102, 0.45);
+  color: #f1cb87;
+}
+
+.monitor-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #79d5a7;
+  box-shadow: 0 0 8px rgba(121, 213, 167, 0.72);
+}
+
+.monitor-live-button.is-waiting .monitor-live-dot {
+  background: #e8b467;
+  box-shadow: none;
+}
+
+.monitor-dialog {
+  width: min(540px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 24px 26px 20px;
+  border: 1px solid rgba(245, 204, 138, 0.28);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(193, 105, 53, 0.16), transparent 55%),
+    linear-gradient(160deg, #211713 0%, #140e0c 100%);
+  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 230, 182, 0.08);
+  color: var(--ink);
+}
+
+.monitor-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.monitor-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 5px;
+  color: #d6a866;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+}
+
+.monitor-head h2 {
+  margin: 0;
+  color: #ffebc5;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  letter-spacing: 0.06em;
+}
+
+.monitor-close,
+.monitor-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(240, 200, 140, 0.18);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.monitor-close:hover,
+.monitor-icon-button:hover {
+  border-color: rgba(243, 200, 132, 0.45);
+  color: #ffe1a8;
+}
+
+.monitor-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 11px;
+  border: 1px solid rgba(119, 174, 152, 0.16);
+  border-radius: 10px;
+  background: rgba(61, 103, 80, 0.12);
+  color: #b8c9bb;
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+.monitor-note svg { flex: 0 0 auto; margin-top: 2px; color: #c4d7c8; }
+
+.monitor-field { margin-bottom: 13px; }
+
+.monitor-field > label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+}
+
+.monitor-field > label span { display: inline-flex; align-items: center; gap: 5px; }
+.monitor-field > label strong { color: #f0d7a9; font-weight: 500; }
+
+.monitor-field select {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid rgba(235, 196, 136, 0.22);
+  border-radius: 8px;
+  outline: none;
+  background: #1f1713;
+  color: #f6e5c8;
+  font-size: 11px;
+}
+
+.monitor-field select:focus { border-color: rgba(243, 200, 132, 0.58); }
+.monitor-select-row { display: flex; gap: 6px; }
+.monitor-select-row select { flex: 1; min-width: 0; }
+
+.monitor-field input[type="range"] {
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  accent-color: #e6b463;
+  cursor: pointer;
+}
+
+.monitor-meter-card {
+  margin-bottom: 13px;
+  padding: 11px 12px;
+  border: 1px solid rgba(240, 198, 133, 0.14);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.monitor-meter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.monitor-meter-head strong {
+  color: #d8e9d5;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.monitor-meter {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.monitor-meter i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #78b792, #d8c67d 62%, #f39d5c);
+  transition: width 60ms linear;
+}
+
+.monitor-meter i.is-hot { background: linear-gradient(90deg, #f5ba62, #f26549); }
+
+.monitor-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.monitor-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.monitor-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #665d54;
+}
+
+.monitor-status--monitoring { color: #a9d8bd; }
+.monitor-status--monitoring i { background: #71c99a; box-shadow: 0 0 8px rgba(113, 201, 154, 0.65); }
+.monitor-status--connecting i,
+.monitor-status--waiting i { background: #e7b163; }
+.monitor-status--waiting { color: #e2bc7d; }
+
+.monitor-device-count { color: var(--faint); font-size: 9.5px; }
+
+.monitor-error {
+  display: flex;
+  gap: 7px;
+  margin-top: 9px;
+  padding: 8px 9px;
+  border: 1px solid rgba(236, 122, 93, 0.26);
+  border-radius: 8px;
+  background: rgba(133, 45, 31, 0.16);
+  color: #f1b8a2;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.monitor-error svg { flex: 0 0 auto; margin-top: 2px; }
+
+.monitor-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  height: 40px;
+  margin-top: 15px;
+  border: 1px solid rgba(243, 191, 114, 0.48);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #e9bd77, #c88e48);
+  color: #2b190f;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.monitor-toggle.is-on {
+  border-color: rgba(231, 126, 100, 0.45);
+  background: rgba(160, 52, 38, 0.24);
+  color: #ffd0bd;
+}
+
+.monitor-footnote {
+  margin: 10px 0 0;
+  color: var(--faint);
+  font-size: 9.5px;
+  line-height: 1.65;
+}

@@ -44,6 +44,22 @@ contextBridge.exposeInMainWorld('yuanqiDesktop', {
       ipcRenderer.on('gala:audience-status', listener)
       return () => ipcRenderer.removeListener('gala:audience-status', listener)
     },
+    reportVideoProgress(progress) {
+      ipcRenderer.send('gala:audience-video-progress', progress)
+    },
+    onVideoProgress(callback) {
+      const listener = (_event, state) => callback(state)
+      ipcRenderer.on('gala:video-progress', listener)
+      return () => ipcRenderer.removeListener('gala:video-progress', listener)
+    },
+    sendVideoCommand(command) {
+      ipcRenderer.send('gala:audience-video-command', command)
+    },
+    onVideoCommand(callback) {
+      const listener = (_event, command) => callback(command)
+      ipcRenderer.on('gala:audience-video-command', listener)
+      return () => ipcRenderer.removeListener('gala:audience-video-command', listener)
+    },
   },
   netease: {
     open() {

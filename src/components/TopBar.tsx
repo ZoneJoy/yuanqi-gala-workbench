@@ -1,5 +1,7 @@
 import {
   CircleHelp,
+  Mic,
+  Settings2,
   Minus,
   MonitorUp,
   Pause,
@@ -13,6 +15,7 @@ import { formatCueLabel } from '../data'
 import type { SaveStatus } from '../persistence'
 import type { AudienceStatus } from '../audience'
 import { SaveStatusBadge } from './SaveStatusBadge'
+import { toggleMicMonitor, useMicMonitor, useMicMonitorWatch } from './MicrophoneMonitor'
 
 interface TopBarProps {
   eventTitle: string
@@ -23,6 +26,7 @@ interface TopBarProps {
   audienceStatus: AudienceStatus
   saveStatus: SaveStatus
   onOpenHelp: () => void
+  onOpenMonitor: () => void
   onOpenStage: () => void
   onRetrySave: () => void
 }
@@ -36,9 +40,22 @@ export function TopBar({
   audienceStatus,
   saveStatus,
   onOpenHelp,
+  onOpenMonitor,
   onOpenStage,
   onRetrySave,
 }: TopBarProps) {
+  useMicMonitorWatch()
+  const micEnabled = useMicMonitor((value) => value.enabled)
+  const micStatus = useMicMonitor((value) => value.status)
+  const micError = useMicMonitor((value) => value.error)
+  const micLabel =
+    micStatus === 'monitoring'
+      ? '监听中'
+      : micStatus === 'connecting'
+        ? '连接中…'
+        : micEnabled
+          ? '等待麦克风'
+          : '开启监听'
   const isDesktop = Boolean(window.yuanqiDesktop?.isDesktop)
   const externalOpen = isDesktop && audienceStatus.open && audienceStatus.externalAvailable
   const audienceMode = externalOpen ? 'external' : stageOpen ? 'overlay' : 'idle'
@@ -102,6 +119,27 @@ export function TopBar({
 
         <SaveStatusBadge status={saveStatus} onRetry={onRetrySave} />
 
+        <button
+          type="button"
+          className={`monitor-live-button${micEnabled ? ' is-on' : ''}${
+            micStatus === 'connecting' || micStatus === 'waiting' ? ' is-waiting' : ''
+          }`}
+          onClick={(event) => {
+            event.currentTarget.blur()
+            toggleMicMonitor()
+          }}
+          aria-pressed={micEnabled}
+          title={
+            micError ||
+            (micEnabled
+              ? '麦克风监听正在常驻输出，点击关闭'
+              : '点击后持续监听默认麦克风，切换节目/关闭设置窗口都不会停止')
+          }
+        >
+          {micEnabled ? <span className="monitor-live-dot" /> : <Mic size={15} />}
+          {micLabel}
+        </button>
+
         <span className="demo-badge">DEMO · 交互小样</span>
 
         <span
@@ -111,6 +149,19 @@ export function TopBar({
           <Volume2 size={14} />
           视频原声
         </span>
+
+        <button
+          type="button"
+          className="icon-button topbar-monitor"
+          onClick={(event) => {
+            event.currentTarget.blur()
+            onOpenMonitor()
+          }}
+          aria-label="打开麦克风监听设置"
+          title="麦克风监听设置（输入/输出/音量）"
+        >
+          <Settings2 size={18} />
+        </button>
 
         <button
           type="button"

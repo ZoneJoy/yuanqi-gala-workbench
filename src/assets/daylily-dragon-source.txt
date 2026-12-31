@@ -1,0 +1,13 @@
+Golden dragon artwork for the 《萱草花》 / tpl-daylily theme
+===========================================================
+
+Source: “China dragon.svg” from Wikimedia Commons
+URL: https://commons.wikimedia.org/wiki/File:China_dragon.svg
+Author: Сђіиа
+License: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+Retrieved: 2026-12-27
+
+Modifications: removed the red backdrop oval and the sun circle, then embedded
+the remaining transparent golden dragon as a bundled SVG asset. The motif is
+mirrored on the left side and used twice (left / right) in the daylily theme.
+No other artwork from the original file was changed.

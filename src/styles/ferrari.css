@@ -1,0 +1,50 @@
+/* Ferrari · 赤焰跃马 — dedicated supercar theme */
+.tpl-ferrari { color: #fff1d3; font-family: var(--font-sans); background: #070709; }
+.ferrari-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 74%, rgba(228, 42, 33, 0.28) 0%, rgba(132, 18, 20, 0.16) 34%, rgba(7, 7, 9, 0) 70%),
+    radial-gradient(ellipse 80% 70% at 50% -20%, rgba(255, 200, 119, 0.1), transparent 62%),
+    linear-gradient(148deg, #07070a 0%, #151217 36%, #1d0b10 55%, #13090c 75%, #050506 100%);
+}
+.ferrari-checker {
+  position: absolute; right: -70px; top: 180px; width: 1280px; height: 720px; opacity: 0.11; transform: rotate(-10deg) skewX(-12deg);
+  background: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0) 0 0 / 106px 106px;
+  -webkit-mask-image: linear-gradient(110deg, transparent 2%, #000 45%, transparent 78%); mask-image: linear-gradient(110deg, transparent 2%, #000 45%, transparent 78%);
+  pointer-events: none;
+}
+.ferrari-speedlines {
+  position: absolute; inset: 0; opacity: 0.55; pointer-events: none;
+  background: repeating-linear-gradient(103deg, transparent 0 290px, rgba(255, 238, 209, 0.05) 292px 297px, transparent 299px 510px, rgba(232, 62, 48, 0.14) 512px 520px, transparent 522px 830px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 5%, #000 35%, #000 80%, transparent 98%); mask-image: linear-gradient(90deg, transparent 5%, #000 35%, #000 80%, transparent 98%);
+}
+.ferrari-redline { position: absolute; left: -10%; right: -10%; top: 430px; height: 170px; transform: skewY(-6deg); background: linear-gradient(180deg, transparent, rgba(232, 35, 36, 0.17) 44%, rgba(255, 150, 100, 0.34) 52%, rgba(198, 25, 32, 0.12) 60%, transparent); filter: blur(3px); opacity: 0.78; pointer-events: none; }
+.ferrari-number { position: absolute; left: 110px; top: 240px; z-index: 1; color: transparent; -webkit-text-stroke: 5px rgba(255, 220, 165, 0.11); font-family: var(--font-sans); font-size: 640px; font-weight: 900; font-style: italic; line-height: 1; letter-spacing: -0.1em; pointer-events: none; }
+.ferrari-confetti { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.ferrari-confetti i { position: absolute; display: block; width: 18px; height: 46px; border-radius: 2px; background: linear-gradient(135deg, #ffcf7e, #d78f37); opacity: 0.55; animation: ferrariSpark 6s ease-in-out infinite alternate; }
+.ferrari-confetti i:nth-child(3n) { background: #e53934; width: 32px; height: 12px; }
+.ferrari-confetti i:nth-child(4n) { background: #f5ebd4; opacity: 0.4; }
+@keyframes ferrariSpark { from { translate: 0 -18px; rotate: -22deg; opacity: 0.25; } to { translate: 36px 28px; rotate: 35deg; opacity: 0.72; } }
+.ferrari-topbar { z-index: 20; color: rgba(255, 231, 190, 0.8); font-family: var(--font-sans); font-size: 39px; letter-spacing: 0.08em; }
+.ferrari-topbar .tpl-topbar__mark { background: linear-gradient(135deg, #ffd787, #d82428); box-shadow: 0 0 24px rgba(255, 80, 62, 0.58); }
+.ferrari-car-wrap { position: absolute; left: 50%; bottom: 138px; z-index: 3; width: 3060px; height: auto; transform: translateX(-50%); filter: drop-shadow(0 38px 44px rgba(0, 0, 0, 0.62)); pointer-events: none; animation: ferrariCarIn 950ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+.ferrari-car { display: block; width: 100%; height: auto; overflow: visible; }
+@keyframes ferrariCarIn { from { opacity: 0; transform: translate(-50%, 48px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.ferrari-content { position: absolute; left: 0; right: 0; top: 38%; z-index: 12; display: flex; flex-direction: column; align-items: center; text-align: center; transform: translateY(-50%); pointer-events: none; }
+.ferrari-eyebrow { display: flex; align-items: center; gap: 25px; margin-bottom: 18px; color: #ffd897; font-size: 32px; font-weight: 600; letter-spacing: 0.24em; }
+.ferrari-eyebrow i { font-size: 20px; font-style: normal; color: #e64b3d; }
+.ferrari-eyebrow__line { width: 145px; height: 2px; background: linear-gradient(90deg, transparent, rgba(255, 198, 124, 0.8)); }
+.ferrari-eyebrow__line:last-child { transform: scaleX(-1); }
+.ferrari-title { max-width: max-content; margin: 0; padding: 0 0.08em 0.05em; color: #fff2d8; font-weight: 900; font-style: italic; line-height: 1.04; letter-spacing: 0.015em; white-space: nowrap; text-shadow: 0 8px 0 rgba(98, 9, 14, 0.68), 0 26px 45px rgba(0, 0, 0, 0.55), 0 0 64px rgba(255, 128, 70, 0.18); animation: ferrariTitleIn 900ms 120ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+@keyframes ferrariTitleIn { from { opacity: 0; transform: translateY(30px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.ferrari-divider { display: flex; align-items: center; justify-content: center; gap: 25px; width: 900px; margin-top: 26px; color: #f5bd6d; }
+.ferrari-divider span { flex: 1; height: 2px; background: linear-gradient(90deg, transparent, rgba(255, 194, 115, 0.72)); }
+.ferrari-divider span:last-child { transform: scaleX(-1); }
+.ferrari-divider b { font-size: 42px; line-height: 1; }
+.ferrari-performer { margin: 28px 0 0; color: #fff0d5; font-weight: 600; letter-spacing: 0.14em; text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5); }
+.ferrari-footer { position: absolute; left: 50%; bottom: 66px; z-index: 14; display: flex; align-items: center; gap: 27px; transform: translateX(-50%); color: rgba(255, 225, 177, 0.84); font-family: var(--font-serif); font-size: 42px; font-weight: 500; letter-spacing: 0.22em; white-space: nowrap; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); }
+.ferrari-footer i { color: #e7493c; font-size: 25px; font-style: normal; }
+.ferrari-vignette { position: absolute; inset: 0; z-index: 22; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 45%, rgba(0, 0, 0, 0.62) 100%), linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 25%, transparent 76%, rgba(0, 0, 0, 0.58)); }
+.tpl-ferrari .gold-dust { z-index: 8; opacity: 0.45; }
+.tpl-ferrari .tpl-grain { z-index: 24; }
+@media (prefers-reduced-motion: reduce) { .ferrari-car-wrap, .ferrari-title, .ferrari-confetti i { animation: none !important; } }
